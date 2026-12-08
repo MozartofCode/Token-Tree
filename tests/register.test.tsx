@@ -37,8 +37,8 @@ const BAND = {
 
 const HINT = {
   plugin: 'token-tree',
-  component: 'PromptHint',
-  props: { isDraft: false, isWorking: false, hint: '? for shortcuts' },
+  component: 'SessionMode',
+  props: { modes: ['Auto'] },
 } as const
 
 const PANE = {
@@ -118,12 +118,18 @@ async function bandText($: any, surface: 'desktop' | 'terminal', pattern: RegExp
   return row?.text
 }
 
-// the line Token Tree draws at the left of the hint row under the prompt
+// the line Token Tree draws in the footer row, beside the model and modes:
+// on desktop the drawn tree and '37% ↻ 1h 12m', on the terminal the emoji line
 async function hintLine($: any, surface: 'desktop' | 'terminal' = 'desktop') {
   const ui = await $.ui.mount({ ...HINT, surface })
   const row = await ui.find({ type: 'Text', text: /↻|needs python3/ })
+  const tree = await ui.find({ type: 'Svg' })
   await ui.unmount()
 
+  if (surface === 'desktop' && row && row.text === VIEW.bandText) {
+    expect(tree).toBeTruthy()
+    return VIEW.statusLine // the drawn tree stands in for the emoji
+  }
   return row?.text
 }
 

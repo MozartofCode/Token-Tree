@@ -98,8 +98,8 @@ async function runEngine($: EngineInterface, request: Request): Promise<TreeView
 }
 
 // The whisper: the status row under the prompt, in auto and whisper styles.
-// The everyday line is drawn by the plugin itself in the hint row under the
-// prompt (PromptHint), left-aligned and with no name beside it. The app's
+// The everyday line is drawn by the plugin itself in the footer row under the
+// prompt (SessionMode, beside the model and mode labels), with no name beside it. The app's
 // footer status ($.ui.status) labels every entry with the plugin's name, so it
 // is only ever cleared, in case an older version left a line there.
 async function applyStatus($: EngineInterface): Promise<void> {
@@ -376,16 +376,33 @@ export const register: Register = on => {
     )
   })
 
-  // Under the prompt, at the left: '🍂 37% ↻ 1h 12m', then the app's own hint.
-  on('ui.render', { component: 'PromptHint' }, async ($, e, next) => {
+  // Under the prompt, in the same row as the model and mode labels: the small
+  // drawn tree and '37% ↻ 1h 12m' (on the terminal, the emoji line).
+  on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const line = await whisperLine($)
     if (!line) {
       return next(e)
     }
-    const { Box, Text } = $.ui.resolve(e)
+    const ui = $.ui.resolve(e)
+    const { Box, Text } = ui
+    const tree = await read($, view)
+    const hasTree = 'Svg' in ui && e.surface !== 'terminal' && tree !== null && tree.bandText !== ''
+    if (!hasTree || !('Svg' in ui)) {
+      return (
+        <Box flexDirection="row" alignItems="center" gap={2}>
+          <Text dimColor>{line}</Text>
+          {await next(e)}
+        </Box>
+      )
+    }
+    const { Svg } = ui
+
     return (
-      <Box flexDirection="row" justifyContent="flex-start" gap={2}>
-        <Text dimColor>{line}</Text>
+      <Box flexDirection="row" alignItems="center" gap={2}>
+        <Box flexDirection="row" alignItems="center" gap={1}>
+          <Svg source={tree.svgBand} alt={tree.hoverText} width={22} height={22} />
+          <Text dimColor tabular>{tree.bandText}</Text>
+        </Box>
         {await next(e)}
       </Box>
     )
