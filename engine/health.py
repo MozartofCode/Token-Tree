@@ -129,6 +129,8 @@ def falling_for(percent: float) -> int:
     p = clamp(percent)
     if p < 50 or p >= 98:
         return 0
+    if foliage_for(p) < 0.03:
+        return 2                        # the last stragglers
     if p < 75:
         return 2 + int((p - 50) / 8)    # 2..5
     return 6 + int((p - 75) / 6)        # 6..9
