@@ -48,9 +48,9 @@ class RenderSvgTests(unittest.TestCase):
                            len(render_svg.render(self.tree, h)))
 
     def test_alt_text(self):
-        alt = render_svg.alt_text(health.compute(63), "of 5-hour limit")
+        alt = render_svg.alt_text(health.compute(63), "of your 5-hour limit")
         self.assertEqual(alt, "Bonsai in autumn: leaves turning gold and orange, "
-                              "a few drifting down. 63% of 5-hour limit used.")
+                              "a few drifting down. 37% of your 5-hour limit left.")
 
 
 if __name__ == "__main__":

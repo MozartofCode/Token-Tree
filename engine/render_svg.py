@@ -261,4 +261,5 @@ def alt_text(h: Health, source_label: str) -> str:
         "late_autumn": "only a few rust-coloured leaves left, falling",
         "winter": "bare branches dusted with snow",
     }[h.season]
-    return f"Bonsai in {h.season_name.lower()}: {look}. {h.raw_percent:g}% {source_label} used."
+    left = max(0.0, 100 - h.raw_percent)
+    return f"Bonsai in {h.season_name.lower()}: {look}. {left:g}% {source_label} left."

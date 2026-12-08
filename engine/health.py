@@ -38,9 +38,11 @@ TIPS = {
 }
 
 SOURCE_LABELS = {
-    "five_hour": "of 5-hour limit",
-    "context": "of context window",
+    "five_hour": "of your 5-hour limit",
+    "context": "of your context window",
 }
+
+SEASON_ORDER = ["spring", "summer", "autumn", "late_autumn", "winter"]
 
 
 @dataclass(frozen=True)
@@ -201,9 +203,13 @@ def reset_text(resets_at: Optional[str], now_ms: Optional[float]) -> str:
     return f"resets in {minutes}m"
 
 
+def left(health: Health) -> float:
+    """How much is left, the calmer way to say it: 63% used is 37% left."""
+    return round(max(0.0, 100.0 - health.raw_percent), 1)
+
+
 def label(health: Health, source: str) -> str:
-    """One calm line for the band: 'Autumn · 63% of 5-hour limit'."""
+    """One calm line for the band: 'Autumn · 37% of your 5-hour limit left'."""
     if not health.has_reading:
-        return "Waiting for your first reply…"
-    pct = f"{health.raw_percent:g}%"
-    return f"{health.season_name} · {pct} {SOURCE_LABELS.get(source, 'used')}"
+        return "Waiting for Claude's first reply…"
+    return f"{health.season_name} · {left(health):g}% {SOURCE_LABELS.get(source, '')} left"

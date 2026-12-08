@@ -99,7 +99,20 @@ def bar(percent: float, width: int = 10) -> str:
 
 
 def line(h: Health, label: str, reset: str) -> str:
-    """One row for the band: '🍂 ▰▰▰▰▰▰▱▱▱▱ Autumn · 63% of 5-hour limit · resets in 1h 12m'."""
-    parts = [EMOJI[h.season], bar(h.percent), label]
+    """The band in text: '🍂 ▰▰▰▰▱▱▱▱▱▱ Autumn · 37% of your 5-hour limit left · resets in 1h 12m'.
+
+    The bar shows what is left, like leaves still on the tree.
+    """
+    parts = [EMOJI[h.season], bar(100 - h.percent), label]
     text = " ".join(parts)
+    return f"{text} · {reset}" if reset else text
+
+
+def status(h: Health, source: str, reset: str) -> str:
+    """The whisper under the prompt: '🍂 37% left · resets in 1h 12m'."""
+    if not h.has_reading:
+        return "🌱 Token Tree wakes up after Claude's first reply"
+    amount = f"{max(0.0, 100 - h.raw_percent):g}%"
+    text = f"{EMOJI[h.season]} {amount} left" if source == "five_hour" else \
+        f"{EMOJI[h.season]} {amount} of context left"
     return f"{text} · {reset}" if reset else text

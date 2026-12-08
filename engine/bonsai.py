@@ -4,9 +4,11 @@ Reads one JSON request on stdin and writes one JSON view on stdout:
 
     request: {"percent": 63.5 | null, "source": "five_hour" | "context",
               "resetsAt": "2026-12-08T15:00:00Z" | null, "now": <ms since epoch>,
-              "seed": 7, "celebrate": false, "demo": false}
-    view:    {"season", "percent", "source", "label", "resetText", "tip",
-              "svgBand", "svgPane", "textArt", "textLine", "alt"}
+              "seed": 7, "celebrate": false, "demo": false,
+              "previous": {"season", "percent", "source"} | null}
+    view:    {"season", "percent", "left", "source", "label", "resetText", "tip",
+              "svgBand", "svgPane", "textArt", "textLine", "statusLine",
+              "moment": {"kind": "season" | "reset", "text"} | null, "alt"}
 
 Set TOKEN_TREE_FAKE_PERCENT=0..100 to preview any season without spending tokens.
 On a bad request it writes {"error": "..."} and exits with status 1.
@@ -19,7 +21,7 @@ import sys
 import time
 from typing import Any, Dict, Optional
 
-from . import health, render_svg, render_text, tree
+from . import health, moments, render_svg, render_text, tree
 
 DEFAULTS: Dict[str, Any] = {
     "percent": None,
@@ -29,6 +31,7 @@ DEFAULTS: Dict[str, Any] = {
     "seed": 7,
     "celebrate": False,
     "demo": False,
+    "previous": None,
 }
 
 
@@ -57,6 +60,8 @@ def build_view(request: Dict[str, Any]) -> Dict[str, Any]:
         label += " (demo)"
     reset = health.reset_text(req["resetsAt"], now) if source == "five_hour" else ""
     rows = render_text.art(h, seed)
+    moment = moments.detect(req["previous"], h, source)
+    celebrate = bool(req["celebrate"]) or (moment is not None and moment["kind"] == "reset")
     return {
         "season": h.season,
         "percent": h.raw_percent,
@@ -65,9 +70,12 @@ def build_view(request: Dict[str, Any]) -> Dict[str, Any]:
         "resetText": reset,
         "tip": h.tip if h.has_reading else "Your bonsai wakes up after Claude's first reply.",
         "svgBand": render_svg.render(bonsai, h, "band"),
-        "svgPane": render_svg.render(bonsai, h, "pane", celebrate=bool(req["celebrate"])),
+        "svgPane": render_svg.render(bonsai, h, "pane", celebrate=celebrate),
         "textArt": [[{"text": t, "color": c} for t, c in row] for row in rows],
         "textLine": render_text.line(h, label, reset),
+        "statusLine": render_text.status(h, source, reset),
+        "moment": moment,
+        "left": health.left(h),
         "alt": render_svg.alt_text(h, health.SOURCE_LABELS[source]),
     }
 

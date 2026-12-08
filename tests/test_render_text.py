@@ -37,8 +37,15 @@ class RenderTextTests(unittest.TestCase):
         self.assertEqual(render_text.bar(140), "▰" * 10)
         h = health.compute(63)
         self.assertEqual(render_text.line(h, health.label(h, "five_hour"), "resets in 1h 12m"),
-                         "🍂 ▰▰▰▰▰▰▱▱▱▱ Autumn · 63% of 5-hour limit · resets in 1h 12m")
-        self.assertEqual(render_text.line(h, "x", ""), "🍂 ▰▰▰▰▰▰▱▱▱▱ x")
+                         "🍂 ▰▰▰▰▱▱▱▱▱▱ Autumn · 37% of your 5-hour limit left · resets in 1h 12m")
+        self.assertEqual(render_text.line(h, "x", ""), "🍂 ▰▰▰▰▱▱▱▱▱▱ x")
+
+    def test_status_whisper(self):
+        h = health.compute(63)
+        self.assertEqual(render_text.status(h, "five_hour", "resets in 1h 12m"),
+                         "🍂 37% left · resets in 1h 12m")
+        self.assertEqual(render_text.status(h, "context", ""), "🍂 37% of context left")
+        self.assertIn("first reply", render_text.status(health.compute(None), "five_hour", ""))
 
 
 if __name__ == "__main__":

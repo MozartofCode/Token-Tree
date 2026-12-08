@@ -29,7 +29,7 @@ class SeasonTests(unittest.TestCase):
         h = health.compute(None)
         self.assertFalse(h.has_reading)
         self.assertEqual(h.season, "spring")
-        self.assertEqual(health.label(h, "five_hour"), "Waiting for your first reply…")
+        self.assertEqual(health.label(h, "five_hour"), "Waiting for Claude's first reply…")
 
 
 class FoliageTests(unittest.TestCase):
@@ -74,9 +74,10 @@ class ColourTests(unittest.TestCase):
 class CopyTests(unittest.TestCase):
     def test_label(self):
         self.assertEqual(health.label(health.compute(63), "five_hour"),
-                         "Autumn · 63% of 5-hour limit")
+                         "Autumn · 37% of your 5-hour limit left")
         self.assertEqual(health.label(health.compute(12.5), "context"),
-                         "Spring · 12.5% of context window")
+                         "Spring · 87.5% of your context window left")
+        self.assertEqual(health.left(health.compute(130)), 0)
 
     def test_reset_text(self):
         now = ms("2026-12-08T10:00:00")
