@@ -1,0 +1,6 @@
+{
+  "name": "token-tree",
+  "version": "0.1.0",
+  "description": "A bonsai that moves through the seasons as you use your 5-hour Claude plan limit, and blooms again when it resets.",
+  "types": "./types/index.d.ts"
+}
