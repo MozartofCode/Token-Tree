@@ -15,7 +15,8 @@ NOW_MS = datetime(2026, 12, 8, 10, 0, tzinfo=timezone.utc).timestamp() * 1000
 
 ROOT = Path(__file__).resolve().parent.parent
 KEYS = {"season", "percent", "left", "source", "label", "resetText", "tip", "svgBand",
-        "svgPane", "textArt", "textLine", "statusLine", "moment", "alt"}
+        "svgPane", "textArt", "textLine", "statusLine", "bandText", "hoverText",
+        "moment", "alt"}
 
 # The exact launcher the TypeScript shell uses.
 LAUNCHER = ("import os,runpy,sys;sys.path.insert(0,os.environ['CLAUDE_PLUGIN_ROOT']);"
@@ -37,7 +38,10 @@ class CliTests(unittest.TestCase):
         self.assertEqual(set(view), KEYS)
         self.assertEqual(view["season"], "autumn")
         self.assertEqual(view["label"], "Autumn · 37% of your 5-hour limit left")
-        self.assertEqual(view["statusLine"], "🍂 37% left · resets in 1h 12m")
+        self.assertEqual(view["statusLine"], "🍂 37% ↻ 1h 12m")
+        self.assertEqual(view["bandText"], "37% ↻ 1h 12m")
+        self.assertEqual(view["hoverText"], "37% of your 5-hour limit left · resets in 1h 12m")
+        self.assertIn("<title>37% of your 5-hour limit left · resets in 1h 12m</title>", view["svgBand"])
         self.assertEqual(view["left"], 37)
         self.assertIsNone(view["moment"])
         self.assertEqual(view["resetText"], "resets in 1h 12m")
@@ -58,6 +62,7 @@ class CliTests(unittest.TestCase):
         _, view = run({"percent": 30, "demo": True})
         self.assertEqual(view["label"], "Summer · 70% of your 5-hour limit left (demo)")
         self.assertIn("(demo)", view["textLine"])
+        self.assertTrue(view["bandText"].endswith(" · demo"))
 
     def test_season_moment(self):
         _, view = run({"percent": 52, "previous": {"season": "summer", "percent": 48, "source": "five_hour"}})

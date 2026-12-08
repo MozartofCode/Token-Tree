@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import random
+from xml.sax.saxutils import escape
 from typing import Iterable, List
 
 from .health import Health, mix, shade
@@ -208,7 +209,8 @@ def _bloom_burst(tree: Bonsai, h: Health, rng: random.Random) -> str:
     return "".join(out)
 
 
-def render(tree: Bonsai, h: Health, size: str = "pane", celebrate: bool = False) -> str:
+def render(tree: Bonsai, h: Health, size: str = "pane", celebrate: bool = False,
+           title: str = "") -> str:
     """size='pane': animated card with sky; size='band': small still icon, transparent."""
     is_pane = size == "pane"
     rng = random.Random(tree.seed * 7919 + int(h.percent))
@@ -246,10 +248,12 @@ def render(tree: Bonsai, h: Health, size: str = "pane", celebrate: bool = False)
 
     # the band crops to the tree so it reads at icon size
     view = "0 0 200 200" if is_pane else "20 22 160 172"
+    # a <title> is the hover tooltip where the surface draws the SVG interactively
+    tip = f"<title>{escape(title)}</title>" if title else ""
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}" '
-           f'role="img">{"".join(parts)}</svg>')
+           f'role="img">{tip}{"".join(parts)}</svg>')
     if len(svg) > SVG_LIMIT:  # never expected; drop animation rather than fail
-        return render(tree, h, size="band")
+        return render(tree, h, size="band", title=title)
     return svg
 
 

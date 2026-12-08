@@ -8,6 +8,7 @@ Reads one JSON request on stdin and writes one JSON view on stdout:
               "previous": {"season", "percent", "source"} | null}
     view:    {"season", "percent", "left", "source", "label", "resetText", "tip",
               "svgBand", "svgPane", "textArt", "textLine", "statusLine",
+              "bandText" ('37% ↻ 1h 12m'), "hoverText" (the full sentence),
               "moment": {"kind": "season" | "reset", "text"} | null, "alt"}
 
 Set TOKEN_TREE_FAKE_PERCENT=0..100 to preview any season without spending tokens.
@@ -59,6 +60,11 @@ def build_view(request: Dict[str, Any]) -> Dict[str, Any]:
     if req["demo"]:
         label += " (demo)"
     reset = health.reset_text(req["resetsAt"], now) if source == "five_hour" else ""
+    short = health.reset_short(req["resetsAt"], now) if source == "five_hour" else ""
+    band_text = render_text.compact(h, source, short) if h.has_reading else ""
+    if req["demo"]:
+        band_text += " · demo"
+    hover = render_text.sentence(h, source, reset)
     rows = render_text.art(h, seed)
     moment = moments.detect(req["previous"], h, source)
     celebrate = bool(req["celebrate"]) or (moment is not None and moment["kind"] == "reset")
@@ -69,11 +75,13 @@ def build_view(request: Dict[str, Any]) -> Dict[str, Any]:
         "label": label,
         "resetText": reset,
         "tip": h.tip if h.has_reading else "Your bonsai wakes up after Claude's first reply.",
-        "svgBand": render_svg.render(bonsai, h, "band"),
+        "svgBand": render_svg.render(bonsai, h, "band", title=hover),
         "svgPane": render_svg.render(bonsai, h, "pane", celebrate=celebrate),
         "textArt": [[{"text": t, "color": c} for t, c in row] for row in rows],
         "textLine": render_text.line(h, label, reset),
-        "statusLine": render_text.status(h, source, reset),
+        "statusLine": render_text.status(h, source, short),
+        "bandText": band_text,
+        "hoverText": hover,
         "moment": moment,
         "left": health.left(h),
         "alt": render_svg.alt_text(h, health.SOURCE_LABELS[source]),

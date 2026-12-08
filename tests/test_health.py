@@ -87,6 +87,13 @@ class CopyTests(unittest.TestCase):
         self.assertEqual(health.reset_text(None, now), "")
         self.assertEqual(health.reset_text("garbage", now), "")
 
+    def test_reset_short(self):
+        now = ms("2026-12-08T10:00:00")
+        self.assertEqual(health.reset_short("2026-12-08T11:12:30Z", now), "1h 12m")
+        self.assertEqual(health.reset_short("2026-12-08T10:04:30Z", now), "4m")
+        self.assertEqual(health.reset_short("2026-12-08T10:00:20Z", now), "<1m")
+        self.assertEqual(health.reset_short(None, now), "")
+
 
 if __name__ == "__main__":
     unittest.main()

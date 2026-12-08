@@ -42,9 +42,15 @@ class RenderTextTests(unittest.TestCase):
 
     def test_status_whisper(self):
         h = health.compute(63)
-        self.assertEqual(render_text.status(h, "five_hour", "resets in 1h 12m"),
-                         "🍂 37% left · resets in 1h 12m")
+        self.assertEqual(render_text.status(h, "five_hour", "1h 12m"), "🍂 37% ↻ 1h 12m")
+        self.assertEqual(render_text.status(h, "five_hour", ""), "🍂 37%")
         self.assertEqual(render_text.status(h, "context", ""), "🍂 37% of context left")
+
+    def test_sentence_for_hover(self):
+        h = health.compute(63)
+        self.assertEqual(render_text.sentence(h, "five_hour", "resets in 1h 12m"),
+                         "37% of your 5-hour limit left · resets in 1h 12m")
+        self.assertEqual(render_text.sentence(h, "context", ""), "37% of your context window left")
         self.assertIn("first reply", render_text.status(health.compute(None), "five_hour", ""))
 
 

@@ -203,6 +203,14 @@ def reset_text(resets_at: Optional[str], now_ms: Optional[float]) -> str:
     return f"resets in {minutes}m"
 
 
+def reset_short(resets_at: Optional[str], now_ms: Optional[float]) -> str:
+    """The countdown alone, for compact lines: '1h 12m', '4m', '<1m', or '' when unknown."""
+    long = reset_text(resets_at, now_ms)
+    if not long:
+        return ""
+    return "<1m" if long == "resets any moment" else long[len("resets in "):]
+
+
 def left(health: Health) -> float:
     """How much is left, the calmer way to say it: 63% used is 37% left."""
     return round(max(0.0, 100.0 - health.raw_percent), 1)

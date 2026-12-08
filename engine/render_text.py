@@ -108,11 +108,25 @@ def line(h: Health, label: str, reset: str) -> str:
     return f"{text} · {reset}" if reset else text
 
 
-def status(h: Health, source: str, reset: str) -> str:
-    """The whisper under the prompt: '🍂 37% left · resets in 1h 12m'."""
+def compact(h: Health, source: str, short_reset: str) -> str:
+    """Two numbers, no sentence: '37% ↻ 1h 12m' (↻ reads as 'resets in')."""
+    amount = f"{max(0.0, 100 - h.raw_percent):g}%"
+    if source != "five_hour":
+        return f"{amount} of context left"
+    return f"{amount} ↻ {short_reset}" if short_reset else amount
+
+
+def status(h: Health, source: str, short_reset: str) -> str:
+    """The whisper under the prompt: '🍂 37% ↻ 1h 12m'."""
     if not h.has_reading:
         return "🌱 Token Tree wakes up after Claude's first reply"
-    amount = f"{max(0.0, 100 - h.raw_percent):g}%"
-    text = f"{EMOJI[h.season]} {amount} left" if source == "five_hour" else \
-        f"{EMOJI[h.season]} {amount} of context left"
+    return f"{EMOJI[h.season]} {compact(h, source, short_reset)}"
+
+
+def sentence(h: Health, source: str, reset: str) -> str:
+    """The full words, for a hover tooltip: '37% of your 5-hour limit left · resets in 1h 12m'."""
+    if not h.has_reading:
+        return "Token Tree wakes up after Claude's first reply"
+    what = "of your 5-hour limit" if source == "five_hour" else "of your context window"
+    text = f"{max(0.0, 100 - h.raw_percent):g}% {what} left"
     return f"{text} · {reset}" if reset else text
