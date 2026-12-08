@@ -7,25 +7,24 @@ import type { Moment, Style, TreeView } from '../types'
 // for the tree, caches the answer and draws it. All tree logic is in Python,
 // including when a moment deserves the band (engine/moments.py).
 //
-// Styles:
-//   auto    (default) a whisper in the status row; the drawn tree appears above
-//           the prompt only for a moment (a new season, a reset)
-//   whisper the status row only
-//   band    the drawn tree always above the prompt
-//   off     nothing on screen; /bonsai still opens the pane
+// What shows:
+//   every day   a whisper in the status row under the prompt: '🍂 37% ↻ 1h 12m'
+//   a moment    the small tree icon above the prompt with '37% ↻ 1h 12m', when
+//               the season moves forward or the limit resets (the engine decides)
+//   /bonsai     the large tree in a side pane
+// /bonsai hide turns the whisper and moments off; /bonsai show turns them back on.
 
 const REFRESH_MS = 60_000
 const MOMENT_MS = 5 * 60_000
-const STYLES: readonly Style[] = ['auto', 'whisper', 'band', 'off']
 const HELP =
   'Usage: /bonsai (open the tree) · /bonsai demo (every season in 30 seconds) · ' +
-  '/bonsai style auto|whisper|band|off · /bonsai hide · /bonsai show'
+  '/bonsai hide · /bonsai show'
 const DEMO_STEPS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 94, 97, 100]
 const DEMO_STEP_MS = 1300
 
 // Bump a shape tag whenever its value's fields change, so a value an older
 // version stored (it outlives a hot reload) is declined instead of misread.
-const view = atom({ plugin: 'token-tree', key: 'view' } as const, null, { shape: 'view-3' })
+const view = atom({ plugin: 'token-tree', key: 'view' } as const, null, { shape: 'view-4' })
 const error = atom({ plugin: 'token-tree', key: 'error' } as const, null)
 const style = atom({ plugin: 'token-tree', key: 'style' } as const, 'auto')
 const moment = atom({ plugin: 'token-tree', key: 'moment' } as const, null, { shape: 'moment-1' })
@@ -58,10 +57,6 @@ let inFlight: Promise<void> | null = null
 let python: string | null = null
 let demoTimer: { cancel: () => void } | null = null
 let momentTimer: { cancel: () => void } | null = null
-
-function isStyle(value: unknown): value is Style {
-  return typeof value === 'string' && (STYLES as readonly string[]).includes(value)
-}
 
 async function seedFor($: EngineInterface): Promise<number> {
   const stored = await $.store.get('seed')
@@ -104,8 +99,7 @@ async function runEngine($: EngineInterface, request: Request): Promise<TreeView
 
 // The whisper: the status row under the prompt, in auto and whisper styles.
 async function applyStatus($: EngineInterface): Promise<void> {
-  const current = await read($, style)
-  if (current !== 'auto' && current !== 'whisper') {
+  if ((await read($, style)) === 'off') {
     $.ui.status(undefined)
     return
   }
@@ -255,37 +249,31 @@ async function openPane($: EngineInterface): Promise<void> {
 async function setStyle($: EngineInterface, next: Style): Promise<void> {
   await $.store.set('style', next)
   await update($, style, () => next)
-  if (next !== 'auto') {
+  if (next === 'off') {
     await clearMoment($)
   }
   await applyStatus($)
 }
 
 async function loadStyle($: EngineInterface): Promise<void> {
+  // 'off' is the only choice kept; 1.0's bandHidden flag carries over as off,
+  // and 1.1's other styles (whisper, band) fold back into the default
   const stored = await $.store.get('style')
-  // 1.0 kept a bandHidden flag; carry a hidden band over as "off"
-  const loaded: Style = isStyle(stored)
-    ? stored
-    : (await $.store.get('bandHidden')) === true
-      ? 'off'
-      : 'auto'
-  await update($, style, () => loaded)
+  const hidden = stored === 'off' || (stored === undefined && (await $.store.get('bandHidden')) === true)
+  await update($, style, () => (hidden ? 'off' : 'auto'))
 }
 
-const STYLE_TEXT: Record<Style, string> = {
-  auto: 'Auto: a whisper under the prompt, and the tree above it when the season changes or your limit resets.',
-  whisper: 'Whisper: just the line under the prompt.',
-  band: 'Band: the tree always above the prompt.',
-  off: 'Off: nothing on screen. /bonsai still opens the tree, and /bonsai show brings it back.',
-}
+const SHOWN_TEXT =
+  'Token Tree is on: a line under the prompt, and the tree above it when the season changes or your limit resets.'
+const HIDDEN_TEXT = 'Token Tree is hidden. /bonsai still opens the tree, and /bonsai show brings it back.'
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     await $.command.register({
       name: 'bonsai',
-      description: 'Open your Token Tree bonsai; demo plays every season; style sets how it shows',
-      argumentHint: '[demo|style auto|whisper|band|off|hide|show]',
+      description: 'Open your Token Tree bonsai; demo plays every season; hide or show it',
+      argumentHint: '[demo|hide|show]',
     })
     await loadStyle($)
     void refreshSoon($, true)
@@ -295,23 +283,14 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'bonsai' }, async ($, e) => {
-    const words = e.args.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    const [first, second] = words
-    if (first === 'style') {
-      if (!isStyle(second)) {
-        const current = await read($, style)
-        return { text: `Style is ${current}. Choose one: /bonsai style auto|whisper|band|off` }
-      }
-      await setStyle($, second)
-      return { text: STYLE_TEXT[second] }
-    }
+    const first = e.args.trim().toLowerCase().split(/\s+/).filter(Boolean)[0]
     if (first === 'hide') {
       await setStyle($, 'off')
-      return { text: STYLE_TEXT.off }
+      return { text: HIDDEN_TEXT }
     }
     if (first === 'show') {
       await setStyle($, 'auto')
-      return { text: STYLE_TEXT.auto }
+      return { text: SHOWN_TEXT }
     }
     if (first === 'demo') {
       await openPane($)
@@ -352,42 +331,30 @@ export const register: Register = on => {
     return result
   })
 
+  // Above the prompt: only for a moment (or the demo), and then only the small
+  // tree icon and two numbers. Hovering the icon shows the full sentence.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) {
       return next(e)
     }
-    const current = await read($, style)
     const isDemo = await read($, demo)
-    const now = await read($, moment)
-    const showMomentBand = current === 'auto' && now !== null
-    if (!isDemo && current !== 'band' && !showMomentBand) {
-      return next(e) // auto with nothing to say, whisper and off: the band stays empty
+    const isMoment = (await read($, style)) === 'auto' && (await read($, moment)) !== null
+    const tree = await read($, view)
+    if ((!isDemo && !isMoment) || !tree) {
+      return next(e)
     }
 
     const ui = $.ui.resolve(e)
     const { Box, Button, Text } = ui
-    const tree = await read($, view)
-    const problem = await read($, error)
-
-    if (!tree) {
-      return problem ? (
-        <Text dimColor>🌱 Token Tree needs python3 to grow ({problem})</Text>
-      ) : (
-        <Text dimColor>🌱 Token Tree is sprouting…</Text>
-      )
-    }
-
-    const isMoment = showMomentBand && !isDemo
-    const words = isMoment && now ? now.text : tree.label
     const open = <Button key="open" label="Open" dimColor onPress={() => openPane($)} />
-    const dismiss = isMoment ? (
-      <Button key="dismiss" label="Dismiss" role="dismiss" dimColor onPress={() => clearMoment($)} />
+    const dismiss = isMoment && !isDemo ? (
+      <Button key="dismiss" label="×" role="dismiss" plain dimColor onPress={() => clearMoment($)} />
     ) : null
 
     if (!('Svg' in ui) || e.surface === 'terminal') {
       return (
         <Box flexDirection="row" gap={1}>
-          <Text dimColor={!isMoment}>{isMoment ? words : tree.textLine}</Text>
+          <Text>{isDemo ? `${tree.statusLine} · demo` : tree.statusLine}</Text>
           {open}
           {dismiss}
         </Box>
@@ -397,9 +364,8 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="row" alignItems="center" gap={1}>
-        <Svg source={tree.svgBand} alt={tree.alt} width={28} height={28} />
-        <Text>{words}</Text>
-        {!isMoment && tree.resetText !== '' && <Text dimColor>· {tree.resetText}</Text>}
+        <Svg source={tree.svgBand} alt={tree.hoverText} width={24} height={24} isInteractive />
+        <Text tabular>{tree.bandText}</Text>
         {open}
         {dismiss}
       </Box>

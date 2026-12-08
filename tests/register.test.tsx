@@ -12,7 +12,9 @@ const VIEW = {
   svgPane: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>',
   textArt: [[{ text: '&&', color: '#e07b39' }]],
   textLine: '🍂 ▰▰▰▰▱▱▱▱▱▱ Autumn · 37% of your 5-hour limit left · resets in 1h 12m',
-  statusLine: '🍂 37% left · resets in 1h 12m',
+  statusLine: '🍂 37% ↻ 1h 12m',
+  bandText: '37% ↻ 1h 12m',
+  hoverText: '37% of your 5-hour limit left · resets in 1h 12m',
   moment: null as null | { kind: string; text: string },
   alt: 'Bonsai in autumn',
 }
@@ -132,13 +134,13 @@ test('auto: a moment shows the tree above the prompt until the next message', as
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
 
-  for (const surface of ['desktop', 'terminal'] as const) {
-    expect(await bandText($, surface, /turned autumn/)).toBe(MOMENT.text)
-  }
+  expect(await bandText($, 'desktop', /↻/)).toBe(VIEW.bandText)
+  expect(await bandText($, 'terminal', /↻/)).toBe(VIEW.statusLine)
+  expect(await bandText($, 'desktop', /turned autumn/)).toBeUndefined() // no sentence, just numbers
 
   await $.prompt.submit({ text: 'next task', wait: true, origin: { kind: 'composer' } })
   await clock.settle()
-  expect(await bandText($, 'desktop', /turned autumn/)).toBeUndefined()
+  expect(await bandText($, 'desktop', /↻/)).toBeUndefined()
 })
 
 test('auto: a moment fades by itself after five minutes', async ($, on) => {
@@ -148,10 +150,10 @@ test('auto: a moment fades by itself after five minutes', async ($, on) => {
   })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
-  expect(await bandText($, 'desktop', /turned autumn/)).toBe(MOMENT.text)
+  expect(await bandText($, 'desktop', /↻/)).toBe(VIEW.bandText)
 
   await clock.advance(5 * 60_000 + 1000)
-  expect(await bandText($, 'desktop', /turned autumn/)).toBeUndefined()
+  expect(await bandText($, 'desktop', /↻/)).toBeUndefined()
 })
 
 test('the engine is told the previous reading, so it can spot a change', async ($, on) => {
@@ -164,28 +166,20 @@ test('the engine is told the previous reading, so it can spot a change', async (
   expect(later.previous).toEqual({ season: 'autumn', percent: 63, source: 'five_hour' })
 })
 
-test('style band keeps the tree above the prompt and clears the whisper', async ($, on) => {
-  const { status, clock } = engine(on)
+test('a 1.1 "band" style folds back into the default', async ($, on) => {
+  const { status, clock } = engine(on, { store: { style: 'band' } })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
-
-  const answer = await $.command.run(bonsaiCommand('style band'))
-  expect(answer.text).toContain('Band')
-  expect(status[status.length - 1]).toBeUndefined()
-  expect(await bandText($, 'desktop', /Autumn/)).toBe(VIEW.label)
-  expect(await bandText($, 'terminal', /▰/)).toBe(VIEW.textLine)
+  expect(status[status.length - 1]).toBe(VIEW.statusLine)
+  expect(await bandText($, 'desktop', /↻/)).toBeUndefined() // no always-on band any more
 })
 
-test('style whisper never shows the band, even for a moment', async ($, on) => {
-  const { status, clock } = engine(on, {
-    python: () => ran({ ...VIEW, moment: MOMENT }),
-    store: { style: 'whisper' },
-  })
+test('a 1.1 "whisper" style folds back into the default', async ($, on) => {
+  const { status, clock } = engine(on, { store: { style: 'whisper' } })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
-
   expect(status[status.length - 1]).toBe(VIEW.statusLine)
-  expect(await bandText($, 'desktop', /autumn/i)).toBeUndefined()
+  expect(await bandText($, 'desktop', /↻/)).toBeUndefined() // no always-on band any more
 })
 
 test('hide turns everything off and show brings auto back', async ($, on) => {
@@ -197,11 +191,11 @@ test('hide turns everything off and show brings auto back', async ($, on) => {
   expect(status[status.length - 1]).toBeUndefined()
 
   const shown = await $.command.run(bonsaiCommand('show'))
-  expect(shown.text).toContain('Auto')
+  expect(shown.text).toContain('Token Tree is on')
   expect(status[status.length - 1]).toBe(VIEW.statusLine)
 
-  const unknown = await $.command.run(bonsaiCommand('style loud'))
-  expect(unknown.text).toContain('Style is auto')
+  const old = await $.command.run(bonsaiCommand('style band'))
+  expect(old.text).toContain('Usage')
 })
 
 test('a hidden band from 1.0 carries over as off', async ($, on) => {
@@ -223,8 +217,9 @@ test('without python the whisper says so instead of breaking', async ($, on) => 
   await clock.settle()
 
   expect(status[status.length - 1]).toBe('🌱 Token Tree needs python3 to grow')
-  await $.command.run(bonsaiCommand('style band'))
-  expect(await bandText($, 'desktop', /needs python3/)).toContain('Token Tree needs python3')
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /needs python3/ }))?.text).toContain('Token Tree needs python3')
+  await ui.unmount()
 })
 
 test('the pane shows what is left, the reset time and the tip', async ($, on) => {
@@ -251,7 +246,7 @@ test('/bonsai demo shows the band, walks every season, then returns', async ($, 
       if (request.demo) {
         seen.push(request.percent)
       }
-      return ran({ ...VIEW, label: request.demo ? 'demo tree' : VIEW.label })
+      return ran({ ...VIEW, bandText: request.demo ? 'demo tree' : VIEW.bandText })
     },
   })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
