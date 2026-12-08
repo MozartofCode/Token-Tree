@@ -1,7 +1,14 @@
+/** A moment worth showing the tree for: a new season, or the limit resetting. */
+export type Moment = { kind: 'season' | 'reset'; text: string }
+
+/** How Token Tree shows itself; 'auto' is the default. */
+export type Style = 'auto' | 'whisper' | 'band' | 'off'
+
 /** What the Python engine returns, cached so redraws never wait on Python. */
 export type TreeView = {
   season: string
   percent: number
+  left: number
   source: 'five_hour' | 'context'
   label: string
   resetText: string
@@ -10,6 +17,8 @@ export type TreeView = {
   svgPane: string
   textArt: { text: string; color: string | null }[][]
   textLine: string
+  statusLine: string
+  moment: Moment | null
   alt: string
 }
 
@@ -18,7 +27,9 @@ declare module 'claude-code' {
     'token-tree': {
       view: Shaped<TreeView | null>
       error: string | null
-      bandHidden: boolean
+      style: Style
+      moment: Shaped<Moment | null>
+      demo: boolean
     }
   }
 }

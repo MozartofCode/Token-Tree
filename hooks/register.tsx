@@ -1,21 +1,35 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { TreeView } from '../types'
+import type { Moment, Style, TreeView } from '../types'
 
 // Thin shell: it gathers the usage numbers, asks the Python engine (../engine)
-// for the tree, caches the answer and draws it. All tree logic is in Python.
+// for the tree, caches the answer and draws it. All tree logic is in Python,
+// including when a moment deserves the band (engine/moments.py).
+//
+// Styles:
+//   auto    (default) a whisper in the status row; the drawn tree appears above
+//           the prompt only for a moment (a new season, a reset)
+//   whisper the status row only
+//   band    the drawn tree always above the prompt
+//   off     nothing on screen; /bonsai still opens the pane
 
 const REFRESH_MS = 60_000
-const HELP = 'Usage: /bonsai (open the tree), /bonsai demo (watch every season), /bonsai hide, /bonsai show'
+const MOMENT_MS = 5 * 60_000
+const STYLES: readonly Style[] = ['auto', 'whisper', 'band', 'off']
+const HELP =
+  'Usage: /bonsai (open the tree) · /bonsai demo (every season in 30 seconds) · ' +
+  '/bonsai style auto|whisper|band|off · /bonsai hide · /bonsai show'
 const DEMO_STEPS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 94, 97, 100]
 const DEMO_STEP_MS = 1300
 
-// Bump the shape tag whenever TreeView's fields change, so a value an older
+// Bump a shape tag whenever its value's fields change, so a value an older
 // version stored (it outlives a hot reload) is declined instead of misread.
-const view = atom({ plugin: 'token-tree', key: 'view' } as const, null, { shape: 'view-2' })
+const view = atom({ plugin: 'token-tree', key: 'view' } as const, null, { shape: 'view-3' })
 const error = atom({ plugin: 'token-tree', key: 'error' } as const, null)
-const bandHidden = atom({ plugin: 'token-tree', key: 'bandHidden' } as const, false)
+const style = atom({ plugin: 'token-tree', key: 'style' } as const, 'auto')
+const moment = atom({ plugin: 'token-tree', key: 'moment' } as const, null, { shape: 'moment-1' })
+const demo = atom({ plugin: 'token-tree', key: 'demo' } as const, false)
 
 const PANE = 'token-tree'
 const PANE_TITLE = 'Bonsai'
@@ -23,6 +37,8 @@ const PANE_TITLE = 'Bonsai'
 const LAUNCHER =
   "import os,runpy,sys;sys.path.insert(0,os.environ['CLAUDE_PLUGIN_ROOT']);" +
   "runpy.run_module('engine.bonsai',run_name='__main__')"
+
+type Previous = { season: string; percent: number; source: string }
 
 type Request = {
   percent: number | null
@@ -32,14 +48,20 @@ type Request = {
   seed: number
   celebrate: boolean
   demo?: boolean
+  previous: Previous | null
 }
 
 // module state: starts over on a hot reload, which is fine for a cache
 let lastKey = ''
-let lastFiveHour: number | null = null
+let previous: Previous | null = null
 let inFlight: Promise<void> | null = null
 let python: string | null = null
 let demoTimer: { cancel: () => void } | null = null
+let momentTimer: { cancel: () => void } | null = null
+
+function isStyle(value: unknown): value is Style {
+  return typeof value === 'string' && (STYLES as readonly string[]).includes(value)
+}
 
 async function seedFor($: EngineInterface): Promise<number> {
   const stored = await $.store.get('seed')
@@ -80,6 +102,37 @@ async function runEngine($: EngineInterface, request: Request): Promise<TreeView
   throw new Error(lastProblem)
 }
 
+// The whisper: the status row under the prompt, in auto and whisper styles.
+async function applyStatus($: EngineInterface): Promise<void> {
+  const current = await read($, style)
+  if (current !== 'auto' && current !== 'whisper') {
+    $.ui.status(undefined)
+    return
+  }
+  const tree = await read($, view)
+  if (tree) {
+    $.ui.status(tree.statusLine)
+    return
+  }
+  if (await read($, error)) {
+    $.ui.status('🌱 Token Tree needs python3 to grow')
+  }
+}
+
+async function clearMoment($: EngineInterface): Promise<void> {
+  momentTimer?.cancel()
+  momentTimer = null
+  if ((await read($, moment)) !== null) {
+    await update($, moment, () => null)
+  }
+}
+
+async function showMoment($: EngineInterface, next: Moment): Promise<void> {
+  await update($, moment, () => next)
+  momentTimer?.cancel()
+  momentTimer = $.clock.after(MOMENT_MS, () => void clearMoment($))
+}
+
 async function refresh($: EngineInterface, force = false): Promise<void> {
   if (demoTimer) {
     return // the demo owns the tree until it ends
@@ -95,6 +148,7 @@ async function refresh($: EngineInterface, force = false): Promise<void> {
         now,
         seed: 0,
         celebrate: false,
+        previous,
       }
     : {
         percent: usage.context.percent ?? null,
@@ -103,18 +157,11 @@ async function refresh($: EngineInterface, force = false): Promise<void> {
         now,
         seed: 0,
         celebrate: false,
+        previous,
       }
 
-  // a big drop in the 5-hour figure means the window reset: celebrate
-  if (limit && lastFiveHour !== null && lastFiveHour - limit.percentUsed >= 25) {
-    request.celebrate = true
-  }
-  if (limit) {
-    lastFiveHour = limit.percentUsed
-  }
-
   const pct = request.percent === null ? 'none' : Math.round(request.percent * 10)
-  const key = `${request.source}:${pct}:${Math.floor(now / 60_000)}:${request.celebrate}`
+  const key = `${request.source}:${pct}:${Math.floor(now / 60_000)}`
   if (!force && key === lastKey) {
     return
   }
@@ -125,9 +172,16 @@ async function refresh($: EngineInterface, force = false): Promise<void> {
     const answer = await runEngine($, request)
     await update($, view, () => answer)
     await update($, error, () => null)
+    if (request.percent !== null) {
+      previous = { season: answer.season, percent: answer.percent, source: answer.source }
+    }
+    if (answer.moment) {
+      await showMoment($, answer.moment)
+    }
   } catch (err) {
     await update($, error, () => String(err instanceof Error ? err.message : err))
   }
+  await applyStatus($)
 }
 
 // one refresh at a time; later callers share the one in flight
@@ -152,6 +206,7 @@ async function showDemoStep($: EngineInterface, percent: number, celebrate: bool
     seed: await seedFor($),
     celebrate,
     demo: true,
+    previous: null,
   }
   try {
     const answer = await runEngine($, request)
@@ -159,10 +214,22 @@ async function showDemoStep($: EngineInterface, percent: number, celebrate: bool
   } catch (err) {
     await update($, error, () => String(err instanceof Error ? err.message : err))
   }
+  await applyStatus($)
+}
+
+async function endDemo($: EngineInterface): Promise<void> {
+  demoTimer?.cancel()
+  demoTimer = null
+  await update($, demo, () => false)
+  lastKey = ''
+  await refreshSoon($, true)
+  $.ui.toast('Demo finished. Your bonsai shows your real usage again.')
 }
 
 async function startDemo($: EngineInterface): Promise<void> {
   demoTimer?.cancel()
+  await clearMoment($)
+  await update($, demo, () => true)
   let step = 0
   await showDemoStep($, 0, false)
   demoTimer = $.clock.every(DEMO_STEP_MS, () => {
@@ -176,11 +243,7 @@ async function startDemo($: EngineInterface): Promise<void> {
       return
     }
     if (step > DEMO_STEPS.length + 3) {
-      demoTimer?.cancel()
-      demoTimer = null
-      lastKey = ''
-      void refreshSoon($, true)
-      $.ui.toast('Demo finished. Your bonsai shows your real usage again.')
+      void endDemo($)
     }
   })
 }
@@ -189,9 +252,31 @@ async function openPane($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: PANE_TITLE })
 }
 
-async function setBandHidden($: EngineInterface, hidden: boolean): Promise<void> {
-  await $.store.set('bandHidden', hidden)
-  await update($, bandHidden, () => hidden)
+async function setStyle($: EngineInterface, next: Style): Promise<void> {
+  await $.store.set('style', next)
+  await update($, style, () => next)
+  if (next !== 'auto') {
+    await clearMoment($)
+  }
+  await applyStatus($)
+}
+
+async function loadStyle($: EngineInterface): Promise<void> {
+  const stored = await $.store.get('style')
+  // 1.0 kept a bandHidden flag; carry a hidden band over as "off"
+  const loaded: Style = isStyle(stored)
+    ? stored
+    : (await $.store.get('bandHidden')) === true
+      ? 'off'
+      : 'auto'
+  await update($, style, () => loaded)
+}
+
+const STYLE_TEXT: Record<Style, string> = {
+  auto: 'Auto: a whisper under the prompt, and the tree above it when the season changes or your limit resets.',
+  whisper: 'Whisper: just the line under the prompt.',
+  band: 'Band: the tree always above the prompt.',
+  off: 'Off: nothing on screen. /bonsai still opens the tree, and /bonsai show brings it back.',
 }
 
 export const register: Register = on => {
@@ -199,11 +284,10 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register({
       name: 'bonsai',
-      description: 'Open your Token Tree bonsai; demo plays every season; hide/show the band',
-      argumentHint: '[demo|hide|show]',
+      description: 'Open your Token Tree bonsai; demo plays every season; style sets how it shows',
+      argumentHint: '[demo|style auto|whisper|band|off|hide|show]',
     })
-    const hidden = (await $.store.get('bandHidden')) === true
-    await update($, bandHidden, () => hidden)
+    await loadStyle($)
     void refreshSoon($, true)
     $.clock.every(REFRESH_MS, () => void refreshSoon($))
 
@@ -211,32 +295,45 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'bonsai' }, async ($, e) => {
-    const arg = e.args.trim().toLowerCase()
-    if (arg === 'hide') {
-      await setBandHidden($, true)
-
-      return { text: 'Bonsai hidden from above the prompt. /bonsai show brings it back.' }
+    const words = e.args.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const [first, second] = words
+    if (first === 'style') {
+      if (!isStyle(second)) {
+        const current = await read($, style)
+        return { text: `Style is ${current}. Choose one: /bonsai style auto|whisper|band|off` }
+      }
+      await setStyle($, second)
+      return { text: STYLE_TEXT[second] }
     }
-    if (arg === 'show') {
-      await setBandHidden($, false)
-
-      return { text: 'Bonsai is back above the prompt.' }
+    if (first === 'hide') {
+      await setStyle($, 'off')
+      return { text: STYLE_TEXT.off }
     }
-    if (arg === 'demo') {
+    if (first === 'show') {
+      await setStyle($, 'auto')
+      return { text: STYLE_TEXT.auto }
+    }
+    if (first === 'demo') {
       await openPane($)
       await startDemo($)
-
       return {
-        text: 'Demo: a whole 5-hour window in about 30 seconds. Watch the band and the pane.',
+        text: 'Demo: a whole 5-hour window in about 30 seconds. Watch above the prompt and the pane.',
       }
     }
-    if (arg !== '') {
+    if (first !== undefined) {
       return { text: HELP }
     }
     await refreshSoon($, true)
     await openPane($)
 
     return { text: 'Bonsai opened.' }
+  })
+
+  // a moment lasts until the person's next message (or five minutes)
+  on('prompt.submit', async ($, e, next) => {
+    void clearMoment($)
+
+    return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
@@ -256,9 +353,17 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey || (await read($, bandHidden))) {
+    if (e.props.hasSurvey) {
       return next(e)
     }
+    const current = await read($, style)
+    const isDemo = await read($, demo)
+    const now = await read($, moment)
+    const showMomentBand = current === 'auto' && now !== null
+    if (!isDemo && current !== 'band' && !showMomentBand) {
+      return next(e) // auto with nothing to say, whisper and off: the band stays empty
+    }
+
     const ui = $.ui.resolve(e)
     const { Box, Button, Text } = ui
     const tree = await read($, view)
@@ -272,15 +377,19 @@ export const register: Register = on => {
       )
     }
 
-    const open = (
-      <Button key="open" label="Open" dimColor onPress={() => openPane($)} />
-    )
+    const isMoment = showMomentBand && !isDemo
+    const words = isMoment && now ? now.text : tree.label
+    const open = <Button key="open" label="Open" dimColor onPress={() => openPane($)} />
+    const dismiss = isMoment ? (
+      <Button key="dismiss" label="Dismiss" role="dismiss" dimColor onPress={() => clearMoment($)} />
+    ) : null
 
     if (!('Svg' in ui) || e.surface === 'terminal') {
       return (
         <Box flexDirection="row" gap={1}>
-          <Text dimColor>{tree.textLine}</Text>
+          <Text dimColor={!isMoment}>{isMoment ? words : tree.textLine}</Text>
           {open}
+          {dismiss}
         </Box>
       )
     }
@@ -289,9 +398,10 @@ export const register: Register = on => {
     return (
       <Box flexDirection="row" alignItems="center" gap={1}>
         <Svg source={tree.svgBand} alt={tree.alt} width={28} height={28} />
-        <Text>{tree.label}</Text>
-        {tree.resetText !== '' && <Text dimColor>· {tree.resetText}</Text>}
+        <Text>{words}</Text>
+        {!isMoment && tree.resetText !== '' && <Text dimColor>· {tree.resetText}</Text>}
         {open}
+        {dismiss}
       </Box>
     )
   })
@@ -309,7 +419,7 @@ export const register: Register = on => {
           <Text dimColor>
             {problem
               ? `Token Tree needs python3 to draw the tree: ${problem}`
-              : 'It appears after Claude\'s first reply.'}
+              : "It appears after Claude's first reply."}
           </Text>
         </Box>
       )
@@ -318,10 +428,10 @@ export const register: Register = on => {
     const details = (
       <Box flexDirection="column" gap={1}>
         <Progress
-          label={tree.source === 'five_hour' ? '5-hour limit used' : 'Context window used'}
-          value={Math.min(100, tree.percent)}
+          label={tree.source === 'five_hour' ? '5-hour limit left' : 'Context window left'}
+          value={Math.max(0, Math.min(100, tree.left))}
           max={100}
-          valueText={`${tree.percent}%`}
+          valueText={`${tree.left}%`}
         />
         {tree.resetText !== '' && <Text dimColor>Your limit {tree.resetText}.</Text>}
         <Text>{tree.tip}</Text>
