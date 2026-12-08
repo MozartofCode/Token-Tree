@@ -114,7 +114,7 @@ def _branch(rng: random.Random, start: Point, side: int, height_t: float) -> Tup
     mid = (sx + side * length * 0.5, sy - rise * 0.2 - rng.uniform(2, 6))
     pts = []
     for i in range(7):
-        t = i / 6
+        t = i / 6 * 0.82                # stop inside the pad so no tip pokes out
         # quadratic bezier start → mid → end
         x = (1 - t) ** 2 * sx + 2 * (1 - t) * t * mid[0] + t * t * ex
         y = (1 - t) ** 2 * sy + 2 * (1 - t) * t * mid[1] + t * t * ey

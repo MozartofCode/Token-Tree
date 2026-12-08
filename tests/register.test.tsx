@@ -24,8 +24,18 @@ const BAND = {
     maxRows: 10,
     bodyColumns: 80,
     scroll: { offset: 0, bodyRows: 10 },
+    view: {},
   },
 } as const
+
+function bonsaiCommand(args: string) {
+  return {
+    command: 'bonsai',
+    args,
+    origin: { kind: 'composer' as const },
+    presentation: { isFullscreen: false, columns: 80 },
+  }
+}
 
 function engine(on: any, python: (argv: readonly string[], stdin: string) => any) {
   const sent: string[] = []
@@ -132,17 +142,17 @@ test('/bonsai hide and show toggle the band', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
 
-  const hidden = await $.command.run({ command: 'bonsai', args: 'hide' })
+  const hidden = await $.command.run(bonsaiCommand('hide'))
   expect(hidden.text).toContain('hidden')
   let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /Autumn/ })).toBeUndefined()
   await ui.unmount()
 
-  await $.command.run({ command: 'bonsai', args: 'show' })
+  await $.command.run(bonsaiCommand('show'))
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect((await ui.find({ type: 'Text', text: /Autumn/ }))?.text).toBe(VIEW.label)
   await ui.unmount()
 
-  const opened = await $.command.run({ command: 'bonsai', args: '' })
+  const opened = await $.command.run(bonsaiCommand(''))
   expect(opened.text).toBe('Bonsai opened.')
 })

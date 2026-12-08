@@ -86,6 +86,7 @@ def _twigs(tree: Bonsai, color: str, rng: random.Random) -> str:
         base = -math.pi / 2 + side * 0.9            # point up and outward
         for k in range(4):
             a = base + (k - 1.5) * 0.55 + rng.uniform(-0.15, 0.15)
+            a = max(-math.pi + 0.25, min(-0.25, a))  # twigs always reach upward
             ca, sa = math.cos(a), math.sin(a)
             # stay inside the pad's ellipse so a full canopy hides every twig
             reach = 0.88 / math.hypot(ca / pad.rx, sa / (pad.ry * 1.4))

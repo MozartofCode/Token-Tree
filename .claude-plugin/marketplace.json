@@ -1,0 +1,13 @@
+{
+  "name": "token-tree",
+  "owner": {
+    "name": "Bertan Berker"
+  },
+  "description": "Token Tree: a seasonal bonsai for your Claude plan limit.",
+  "plugins": [
+    {
+      "name": "token-tree",
+      "source": "./"
+    }
+  ]
+}
