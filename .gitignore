@@ -2,5 +2,5 @@ __pycache__/
 *.pyc
 .claude-plugin/types/
 tsconfig.json
-preview.html
+preview*.html
 .DS_Store
