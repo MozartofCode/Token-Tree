@@ -156,3 +156,35 @@ test('/bonsai hide and show toggle the band', async ($, on) => {
   const opened = await $.command.run(bonsaiCommand(''))
   expect(opened.text).toBe('Bonsai opened.')
 })
+
+test('/bonsai demo walks through every season, then returns to real usage', async ($, on) => {
+  const seen: number[] = []
+  const { clock } = engine(on, (_argv, stdin) => {
+    const request = JSON.parse(stdin)
+    if (request.demo) {
+      seen.push(request.percent)
+    }
+    return {
+      exitCode: 0,
+      stdout: JSON.stringify({ ...VIEW, label: request.demo ? 'demo' : VIEW.label }),
+      stderr: '',
+      isStdoutTruncated: false,
+      isStderrTruncated: false,
+    }
+  })
+  on('ui.toast', () => ({ value: undefined }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
+
+  const started = await $.command.run(bonsaiCommand('demo'))
+  expect(started.text).toContain('Demo')
+  await clock.advance(40_000)
+
+  expect(seen[0]).toBe(0)
+  expect(seen).toContain(100)
+  expect(seen[seen.length - 1]).toBe(0) // the reset at the end
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /Autumn/ }))?.text).toBe(VIEW.label)
+  await ui.unmount()
+})

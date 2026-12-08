@@ -7,7 +7,9 @@ import type { TreeView } from '../types'
 // for the tree, caches the answer and draws it. All tree logic is in Python.
 
 const REFRESH_MS = 60_000
-const HELP = 'Usage: /bonsai (open the tree), /bonsai hide, /bonsai show'
+const HELP = 'Usage: /bonsai (open the tree), /bonsai demo (watch every season), /bonsai hide, /bonsai show'
+const DEMO_STEPS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 94, 97, 100]
+const DEMO_STEP_MS = 1300
 
 // Bump the shape tag whenever TreeView's fields change, so a value an older
 // version stored (it outlives a hot reload) is declined instead of misread.
@@ -29,6 +31,7 @@ type Request = {
   now: number
   seed: number
   celebrate: boolean
+  demo?: boolean
 }
 
 // module state: starts over on a hot reload, which is fine for a cache
@@ -36,6 +39,7 @@ let lastKey = ''
 let lastFiveHour: number | null = null
 let inFlight: Promise<void> | null = null
 let python: string | null = null
+let demoTimer: { cancel: () => void } | null = null
 
 async function seedFor($: EngineInterface): Promise<number> {
   const stored = await $.store.get('seed')
@@ -77,6 +81,9 @@ async function runEngine($: EngineInterface, request: Request): Promise<TreeView
 }
 
 async function refresh($: EngineInterface, force = false): Promise<void> {
+  if (demoTimer) {
+    return // the demo owns the tree until it ends
+  }
   const usage = await $.session.usage()
   const now = await $.clock.now()
   const limit = usage.rateLimits.find(r => r.kind === 'five_hour')
@@ -134,6 +141,50 @@ function refreshSoon($: EngineInterface, force = false): Promise<void> {
   return inFlight
 }
 
+async function showDemoStep($: EngineInterface, percent: number, celebrate: boolean): Promise<void> {
+  const now = await $.clock.now()
+  const left = (1 - percent / 100) * 5 * 3_600_000
+  const request: Request = {
+    percent,
+    source: 'five_hour',
+    resetsAt: new Date(now + left).toISOString(),
+    now,
+    seed: await seedFor($),
+    celebrate,
+    demo: true,
+  }
+  try {
+    const answer = await runEngine($, request)
+    await update($, view, () => answer)
+  } catch (err) {
+    await update($, error, () => String(err instanceof Error ? err.message : err))
+  }
+}
+
+async function startDemo($: EngineInterface): Promise<void> {
+  demoTimer?.cancel()
+  let step = 0
+  await showDemoStep($, 0, false)
+  demoTimer = $.clock.every(DEMO_STEP_MS, () => {
+    step += 1
+    if (step < DEMO_STEPS.length) {
+      void showDemoStep($, DEMO_STEPS[step] ?? 100, false)
+      return
+    }
+    if (step === DEMO_STEPS.length) {
+      void showDemoStep($, 0, true) // the window resets: petals fall
+      return
+    }
+    if (step > DEMO_STEPS.length + 3) {
+      demoTimer?.cancel()
+      demoTimer = null
+      lastKey = ''
+      void refreshSoon($, true)
+      $.ui.toast('Demo finished. Your bonsai shows your real usage again.')
+    }
+  })
+}
+
 async function openPane($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: PANE_TITLE })
 }
@@ -148,8 +199,8 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register({
       name: 'bonsai',
-      description: 'Open your Token Tree bonsai, or hide/show it above the prompt',
-      argumentHint: '[hide|show]',
+      description: 'Open your Token Tree bonsai; demo plays every season; hide/show the band',
+      argumentHint: '[demo|hide|show]',
     })
     const hidden = (await $.store.get('bandHidden')) === true
     await update($, bandHidden, () => hidden)
@@ -170,6 +221,14 @@ export const register: Register = on => {
       await setBandHidden($, false)
 
       return { text: 'Bonsai is back above the prompt.' }
+    }
+    if (arg === 'demo') {
+      await openPane($)
+      await startDemo($)
+
+      return {
+        text: 'Demo: a whole 5-hour window in about 30 seconds. Watch the band and the pane.',
+      }
     }
     if (arg !== '') {
       return { text: HELP }

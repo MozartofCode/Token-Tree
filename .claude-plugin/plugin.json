@@ -6,5 +6,18 @@
   "author": {
     "name": "Bertan Berker"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "network": {
+    "hosts": []
+  },
+  "homepage": "https://github.com/MozartofCode/Token-Tree",
+  "repository": "https://github.com/MozartofCode/Token-Tree",
+  "keywords": [
+    "usage",
+    "rate-limit",
+    "bonsai",
+    "status",
+    "ui",
+    "wellbeing"
+  ]
 }

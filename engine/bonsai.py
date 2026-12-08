@@ -4,7 +4,7 @@ Reads one JSON request on stdin and writes one JSON view on stdout:
 
     request: {"percent": 63.5 | null, "source": "five_hour" | "context",
               "resetsAt": "2026-12-08T15:00:00Z" | null, "now": <ms since epoch>,
-              "seed": 7, "celebrate": false}
+              "seed": 7, "celebrate": false, "demo": false}
     view:    {"season", "percent", "source", "label", "resetText", "tip",
               "svgBand", "svgPane", "textArt", "textLine", "alt"}
 
@@ -28,6 +28,7 @@ DEFAULTS: Dict[str, Any] = {
     "now": None,
     "seed": 7,
     "celebrate": False,
+    "demo": False,
 }
 
 
@@ -52,6 +53,8 @@ def build_view(request: Dict[str, Any]) -> Dict[str, Any]:
     h = health.compute(_percent(request.get("percent")))
     bonsai = tree.generate(seed)
     label = health.label(h, source)
+    if req["demo"]:
+        label += " (demo)"
     reset = health.reset_text(req["resetsAt"], now) if source == "five_hour" else ""
     rows = render_text.art(h, seed)
     return {

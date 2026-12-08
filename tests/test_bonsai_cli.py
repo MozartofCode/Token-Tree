@@ -50,6 +50,11 @@ class CliTests(unittest.TestCase):
         _, view = run({})
         self.assertEqual(view["label"], "Waiting for your first reply…")
 
+    def test_demo_label(self):
+        _, view = run({"percent": 30, "demo": True})
+        self.assertEqual(view["label"], "Summer · 30% of 5-hour limit (demo)")
+        self.assertIn("(demo)", view["textLine"])
+
     def test_unknown_source_defaults(self):
         _, view = run({"percent": 5, "source": "weekly"})
         self.assertEqual(view["source"], "five_hour")
