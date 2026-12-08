@@ -119,14 +119,14 @@ def compact(h: Health, source: str, short_reset: str) -> str:
 def status(h: Health, source: str, short_reset: str) -> str:
     """The whisper under the prompt: '🍂 37% ↻ 1h 12m'."""
     if not h.has_reading:
-        return "🌱 Token Tree wakes up after Claude's first reply"
+        return "🌱 …"  # no name, no sentence: the numbers arrive after the first reply
     return f"{EMOJI[h.season]} {compact(h, source, short_reset)}"
 
 
 def sentence(h: Health, source: str, reset: str) -> str:
     """The full words, for a hover tooltip: '37% of your 5-hour limit left · resets in 1h 12m'."""
     if not h.has_reading:
-        return "Token Tree wakes up after Claude's first reply"
+        return "Your bonsai wakes up after Claude's first reply"
     what = "of your 5-hour limit" if source == "five_hour" else "of your context window"
     text = f"{max(0.0, 100 - h.raw_percent):g}% {what} left"
     return f"{text} · {reset}" if reset else text

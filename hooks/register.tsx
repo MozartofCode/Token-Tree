@@ -109,7 +109,7 @@ async function applyStatus($: EngineInterface): Promise<void> {
     return
   }
   if (await read($, error)) {
-    $.ui.status('🌱 Token Tree needs python3 to grow')
+    $.ui.status('🌱 needs python3')
   }
 }
 
@@ -353,7 +353,7 @@ export const register: Register = on => {
 
     if (!('Svg' in ui) || e.surface === 'terminal') {
       return (
-        <Box flexDirection="row" gap={1}>
+        <Box flexDirection="row" justifyContent="flex-start" alignSelf="flex-start" gap={1}>
           <Text>{isDemo ? `${tree.statusLine} · demo` : tree.statusLine}</Text>
           {open}
           {dismiss}
@@ -363,7 +363,7 @@ export const register: Register = on => {
     const { Svg } = ui
 
     return (
-      <Box flexDirection="row" alignItems="center" gap={1}>
+      <Box flexDirection="row" alignItems="center" justifyContent="flex-start" alignSelf="flex-start" width="100%" gap={1}>
         <Svg source={tree.svgBand} alt={tree.hoverText} width={24} height={24} isInteractive />
         <Text tabular>{tree.bandText}</Text>
         {open}

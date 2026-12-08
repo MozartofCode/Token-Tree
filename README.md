@@ -194,8 +194,8 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 | You see | What to do |
 | --- | --- |
-| "Token Tree needs python3 to grow" | Install Python 3.9+ and make sure `python3 --version` works in a terminal, then start a new session. |
-| "Token Tree wakes up after Claude's first reply" | Normal at the start of a session. |
+| "🌱 needs python3" | Install Python 3.9+ and make sure `python3 --version` works in a terminal, then start a new session. |
+| "🌱 …" | Normal at the start of a session: the numbers appear after Claude's first reply. |
 | "of context" instead of a 5-hour figure | Your account reports no plan limit, so the tree follows the context window. |
 | Nothing above the prompt | That's normal: the tree shows up there only when the season changes or your limit resets. |
 | Nothing under the prompt either | You may have hidden it: run `/bonsai show`. |

@@ -216,7 +216,7 @@ test('without python the whisper says so instead of breaking', async ($, on) => 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
 
-  expect(status[status.length - 1]).toBe('🌱 Token Tree needs python3 to grow')
+  expect(status[status.length - 1]).toBe('🌱 needs python3')
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await ui.find({ type: 'Text', text: /needs python3/ }))?.text).toContain('Token Tree needs python3')
   await ui.unmount()

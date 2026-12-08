@@ -51,7 +51,8 @@ class RenderTextTests(unittest.TestCase):
         self.assertEqual(render_text.sentence(h, "five_hour", "resets in 1h 12m"),
                          "37% of your 5-hour limit left · resets in 1h 12m")
         self.assertEqual(render_text.sentence(h, "context", ""), "37% of your context window left")
-        self.assertIn("first reply", render_text.status(health.compute(None), "five_hour", ""))
+        self.assertEqual(render_text.status(health.compute(None), "five_hour", ""), "🌱 …")
+        self.assertNotIn("Token Tree", render_text.sentence(health.compute(None), "five_hour", ""))
 
 
 if __name__ == "__main__":
