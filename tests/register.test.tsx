@@ -35,6 +35,12 @@ const BAND = {
   },
 } as const
 
+const HINT = {
+  plugin: 'token-tree',
+  component: 'PromptHint',
+  props: { isDraft: false, isWorking: false, hint: '? for shortcuts' },
+} as const
+
 const PANE = {
   plugin: 'token-tree',
   component: 'Pane',
@@ -112,6 +118,15 @@ async function bandText($: any, surface: 'desktop' | 'terminal', pattern: RegExp
   return row?.text
 }
 
+// the line Token Tree draws at the left of the hint row under the prompt
+async function hintLine($: any, surface: 'desktop' | 'terminal' = 'desktop') {
+  const ui = await $.ui.mount({ ...HINT, surface })
+  const row = await ui.find({ type: 'Text', text: /↻|needs python3/ })
+  await ui.unmount()
+
+  return row?.text
+}
+
 test('auto: a quiet whisper under the prompt, no band', async ($, on) => {
   const { sent, status, clock } = engine(on)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -123,7 +138,10 @@ test('auto: a quiet whisper under the prompt, no band', async ($, on) => {
   expect(request.seed).toBe(42)
   expect(request.previous).toBe(null)
 
-  expect(status[status.length - 1]).toBe(VIEW.statusLine)
+  expect(await hintLine($)).toBe(VIEW.statusLine)
+  expect(await hintLine($, 'terminal')).toBe(VIEW.statusLine)
+  // never the app's footer, which would put 'token-tree' beside the tree
+  expect(status.every(text => text === undefined)).toBe(true)
   for (const surface of ['desktop', 'terminal'] as const) {
     expect(await bandText($, surface, /37%/)).toBeUndefined()
   }
@@ -170,7 +188,7 @@ test('a 1.1 "band" style folds back into the default', async ($, on) => {
   const { status, clock } = engine(on, { store: { style: 'band' } })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
-  expect(status[status.length - 1]).toBe(VIEW.statusLine)
+  expect(await hintLine($)).toBe(VIEW.statusLine)
   expect(await bandText($, 'desktop', /↻/)).toBeUndefined() // no always-on band any more
 })
 
@@ -178,7 +196,7 @@ test('a 1.1 "whisper" style folds back into the default', async ($, on) => {
   const { status, clock } = engine(on, { store: { style: 'whisper' } })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
-  expect(status[status.length - 1]).toBe(VIEW.statusLine)
+  expect(await hintLine($)).toBe(VIEW.statusLine)
   expect(await bandText($, 'desktop', /↻/)).toBeUndefined() // no always-on band any more
 })
 
@@ -188,11 +206,11 @@ test('hide turns everything off and show brings auto back', async ($, on) => {
   await clock.settle()
 
   await $.command.run(bonsaiCommand('hide'))
-  expect(status[status.length - 1]).toBeUndefined()
+  expect(await hintLine($)).toBeUndefined()
 
   const shown = await $.command.run(bonsaiCommand('show'))
   expect(shown.text).toContain('Token Tree is on')
-  expect(status[status.length - 1]).toBe(VIEW.statusLine)
+  expect(await hintLine($)).toBe(VIEW.statusLine)
 
   const old = await $.command.run(bonsaiCommand('style band'))
   expect(old.text).toContain('Usage')
@@ -216,7 +234,7 @@ test('without python the whisper says so instead of breaking', async ($, on) => 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
 
-  expect(status[status.length - 1]).toBe('🌱 needs python3')
+  expect(await hintLine($)).toBe('🌱 needs python3')
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await ui.find({ type: 'Text', text: /needs python3/ }))?.text).toContain('Token Tree needs python3')
   await ui.unmount()

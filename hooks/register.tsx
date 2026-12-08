@@ -98,19 +98,23 @@ async function runEngine($: EngineInterface, request: Request): Promise<TreeView
 }
 
 // The whisper: the status row under the prompt, in auto and whisper styles.
+// The everyday line is drawn by the plugin itself in the hint row under the
+// prompt (PromptHint), left-aligned and with no name beside it. The app's
+// footer status ($.ui.status) labels every entry with the plugin's name, so it
+// is only ever cleared, in case an older version left a line there.
 async function applyStatus($: EngineInterface): Promise<void> {
+  $.ui.status(undefined)
+}
+
+async function whisperLine($: EngineInterface): Promise<string | null> {
   if ((await read($, style)) === 'off') {
-    $.ui.status(undefined)
-    return
+    return null
   }
   const tree = await read($, view)
   if (tree) {
-    $.ui.status(tree.statusLine)
-    return
+    return tree.statusLine
   }
-  if (await read($, error)) {
-    $.ui.status('🌱 needs python3')
-  }
+  return (await read($, error)) ? '🌱 needs python3' : null
 }
 
 async function clearMoment($: EngineInterface): Promise<void> {
@@ -368,6 +372,21 @@ export const register: Register = on => {
         <Text tabular>{tree.bandText}</Text>
         {open}
         {dismiss}
+      </Box>
+    )
+  })
+
+  // Under the prompt, at the left: '🍂 37% ↻ 1h 12m', then the app's own hint.
+  on('ui.render', { component: 'PromptHint' }, async ($, e, next) => {
+    const line = await whisperLine($)
+    if (!line) {
+      return next(e)
+    }
+    const { Box, Text } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="row" justifyContent="flex-start" gap={2}>
+        <Text dimColor>{line}</Text>
+        {await next(e)}
       </Box>
     )
   })
