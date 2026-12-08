@@ -4,6 +4,13 @@ All notable changes to Token Tree are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-08
+
+### Fixed
+- The line under the prompt no longer has "token-tree" in front of it and sits at the left:
+  Token Tree now draws it in the hint row itself instead of the app's footer.
+- Before Claude's first reply the line is just `🌱 …`.
+
 ## [1.2.0] - 2026-12-08
 
 Fewer words.
@@ -59,6 +66,7 @@ The first public release.
 - A clear message instead of a broken view when python3 is missing.
 - `TOKEN_TREE_FAKE_PERCENT` to pin the tree at any percentage while developing.
 
+[1.2.1]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.2.1
 [1.2.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.2.0
 [1.1.1]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.1.1
 [1.1.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.1.0
