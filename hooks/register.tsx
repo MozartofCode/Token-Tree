@@ -376,32 +376,23 @@ export const register: Register = on => {
     )
   })
 
-  // Under the prompt, in the same row as the model and mode labels: the small
-  // drawn tree and '37% ↻ 1h 12m' (on the terminal, the emoji line).
+  // Under the prompt, in the same row as the model and mode labels. The app
+  // draws no Svg there, so the tree is the season's emoji, set a size larger
+  // than the row's text. The row stretches across so the tree sits at the left
+  // and the app's own labels stay at the right.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const line = await whisperLine($)
     if (!line) {
       return next(e)
     }
-    const ui = $.ui.resolve(e)
-    const { Box, Text } = ui
-    const tree = await read($, view)
-    const hasTree = 'Svg' in ui && e.surface !== 'terminal' && tree !== null && tree.bandText !== ''
-    if (!hasTree || !('Svg' in ui)) {
-      return (
-        <Box flexDirection="row" alignItems="center" gap={2}>
-          <Text dimColor>{line}</Text>
-          {await next(e)}
-        </Box>
-      )
-    }
-    const { Svg } = ui
+    const { Box, Text } = $.ui.resolve(e)
+    const [glyph, ...rest] = line.split(' ')
 
     return (
-      <Box flexDirection="row" alignItems="center" gap={2}>
+      <Box flexDirection="row" alignItems="center" justifyContent="space-between" flexGrow={1} gap={2}>
         <Box flexDirection="row" alignItems="center" gap={1}>
-          <Svg source={tree.svgBand} alt={tree.hoverText} width={22} height={22} />
-          <Text dimColor tabular>{tree.bandText}</Text>
+          <Text size="heading">{glyph}</Text>
+          <Text dimColor tabular>{rest.join(' ')}</Text>
         </Box>
         {await next(e)}
       </Box>

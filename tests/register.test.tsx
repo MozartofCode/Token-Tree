@@ -119,18 +119,14 @@ async function bandText($: any, surface: 'desktop' | 'terminal', pattern: RegExp
 }
 
 // the line Token Tree draws in the footer row, beside the model and modes:
-// on desktop the drawn tree and '37% ↻ 1h 12m', on the terminal the emoji line
+// the season's emoji (drawn larger) and '37% ↻ 1h 12m'
 async function hintLine($: any, surface: 'desktop' | 'terminal' = 'desktop') {
   const ui = await $.ui.mount({ ...HINT, surface })
   const row = await ui.find({ type: 'Text', text: /↻|needs python3/ })
-  const tree = await ui.find({ type: 'Svg' })
+  const glyph = await ui.find({ type: 'Text', text: /^(🌸|🌳|🍂|🍁|❄️|🌱)$/u })
   await ui.unmount()
 
-  if (surface === 'desktop' && row && row.text === VIEW.bandText) {
-    expect(tree).toBeTruthy()
-    return VIEW.statusLine // the drawn tree stands in for the emoji
-  }
-  return row?.text
+  return row ? `${glyph?.text} ${row.text}` : undefined
 }
 
 test('auto: a quiet whisper under the prompt, no band', async ($, on) => {
