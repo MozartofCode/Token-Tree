@@ -7,11 +7,16 @@ import type { TreeView } from '../types'
 // for the tree, caches the answer and draws it. All tree logic is in Python.
 
 const REFRESH_MS = 60_000
+const HELP = 'Usage: /bonsai (open the tree), /bonsai hide, /bonsai show'
 
 // Bump the shape tag whenever TreeView's fields change, so a value an older
 // version stored (it outlives a hot reload) is declined instead of misread.
-const view = atom({ plugin: 'token-tree', key: 'view' } as const, null, { shape: 'view-1' })
+const view = atom({ plugin: 'token-tree', key: 'view' } as const, null, { shape: 'view-2' })
 const error = atom({ plugin: 'token-tree', key: 'error' } as const, null)
+const bandHidden = atom({ plugin: 'token-tree', key: 'bandHidden' } as const, false)
+
+const PANE = 'token-tree'
+const PANE_TITLE = 'Bonsai'
 
 const LAUNCHER =
   "import os,runpy,sys;sys.path.insert(0,os.environ['CLAUDE_PLUGIN_ROOT']);" +
@@ -129,13 +134,50 @@ function refreshSoon($: EngineInterface, force = false): Promise<void> {
   return inFlight
 }
 
+async function openPane($: EngineInterface): Promise<void> {
+  await $.ui.open({ id: PANE, title: PANE_TITLE })
+}
+
+async function setBandHidden($: EngineInterface, hidden: boolean): Promise<void> {
+  await $.store.set('bandHidden', hidden)
+  await update($, bandHidden, () => hidden)
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
+    await $.command.register({
+      name: 'bonsai',
+      description: 'Open your Token Tree bonsai, or hide/show it above the prompt',
+      argumentHint: '[hide|show]',
+    })
+    const hidden = (await $.store.get('bandHidden')) === true
+    await update($, bandHidden, () => hidden)
     void refreshSoon($, true)
     $.clock.every(REFRESH_MS, () => void refreshSoon($))
 
     return started
+  })
+
+  on('command.run', { command: 'bonsai' }, async ($, e) => {
+    const arg = e.args.trim().toLowerCase()
+    if (arg === 'hide') {
+      await setBandHidden($, true)
+
+      return { text: 'Bonsai hidden from above the prompt. /bonsai show brings it back.' }
+    }
+    if (arg === 'show') {
+      await setBandHidden($, false)
+
+      return { text: 'Bonsai is back above the prompt.' }
+    }
+    if (arg !== '') {
+      return { text: HELP }
+    }
+    await refreshSoon($, true)
+    await openPane($)
+
+    return { text: 'Bonsai opened.' }
   })
 
   on('turn.complete', async ($, e, next) => {
@@ -155,11 +197,11 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey) {
+    if (e.props.hasSurvey || (await read($, bandHidden))) {
       return next(e)
     }
     const ui = $.ui.resolve(e)
-    const { Box, Text } = ui
+    const { Box, Button, Text } = ui
     const tree = await read($, view)
     const problem = await read($, error)
 
@@ -171,8 +213,17 @@ export const register: Register = on => {
       )
     }
 
+    const open = (
+      <Button key="open" label="Open" dimColor onPress={() => openPane($)} />
+    )
+
     if (!('Svg' in ui) || e.surface === 'terminal') {
-      return <Text dimColor>{tree.textLine}</Text>
+      return (
+        <Box flexDirection="row" gap={1}>
+          <Text dimColor>{tree.textLine}</Text>
+          {open}
+        </Box>
+      )
     }
     const { Svg } = ui
 
@@ -181,6 +232,73 @@ export const register: Register = on => {
         <Svg source={tree.svgBand} alt={tree.alt} width={28} height={28} />
         <Text>{tree.label}</Text>
         {tree.resetText !== '' && <Text dimColor>· {tree.resetText}</Text>}
+        {open}
+      </Box>
+    )
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const ui = $.ui.resolve(e)
+    const { Box, Progress, Text } = ui
+    const tree = await read($, view)
+    const problem = await read($, error)
+
+    if (!tree) {
+      return (
+        <Box flexDirection="column" gap={1}>
+          <Text>🌱 Your bonsai is sprouting.</Text>
+          <Text dimColor>
+            {problem
+              ? `Token Tree needs python3 to draw the tree: ${problem}`
+              : 'It appears after Claude\'s first reply.'}
+          </Text>
+        </Box>
+      )
+    }
+
+    const details = (
+      <Box flexDirection="column" gap={1}>
+        <Progress
+          label={tree.source === 'five_hour' ? '5-hour limit used' : 'Context window used'}
+          value={Math.min(100, tree.percent)}
+          max={100}
+          valueText={`${tree.percent}%`}
+        />
+        {tree.resetText !== '' && <Text dimColor>Your limit {tree.resetText}.</Text>}
+        <Text>{tree.tip}</Text>
+        {tree.source === 'context' && (
+          <Text dimColor>
+            No plan limit reported for this account, so the tree follows the context window.
+          </Text>
+        )}
+      </Box>
+    )
+
+    if (!('Svg' in ui) || e.surface === 'terminal') {
+      return (
+        <Box flexDirection="column" gap={1}>
+          <Text bold>{tree.label}</Text>
+          <Box flexDirection="column">
+            {tree.textArt.map(row => (
+              <Text>
+                {row.map(run =>
+                  run.color ? <Text color={run.color}>{run.text}</Text> : run.text,
+                )}
+              </Text>
+            ))}
+          </Box>
+          {details}
+        </Box>
+      )
+    }
+    const { Svg } = ui
+    const width = Math.max(160, Math.min(320, (e.props.bodyColumns ?? 40) * 8))
+
+    return (
+      <Box flexDirection="column" gap={1}>
+        <Text bold>{tree.label}</Text>
+        <Svg source={tree.svgPane} alt={tree.alt} width={width} height={width} isInteractive />
+        {details}
       </Box>
     )
   })

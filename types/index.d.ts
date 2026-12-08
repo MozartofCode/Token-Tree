@@ -8,7 +8,7 @@ export type TreeView = {
   tip: string
   svgBand: string
   svgPane: string
-  textArt: string
+  textArt: { text: string; color: string | null }[][]
   textLine: string
   alt: string
 }
@@ -18,6 +18,7 @@ declare module 'claude-code' {
     'token-tree': {
       view: Shaped<TreeView | null>
       error: string | null
+      bandHidden: boolean
     }
   }
 }

@@ -43,6 +43,8 @@ function engine(on: any, python: (argv: readonly string[], stdin: string) => any
     return { value: python(e.argv, e.init?.stdin ?? "") }
   })
   mock.store(on, { seed: 42 })
+  on('command.register', () => ({ value: { command: 'bonsai' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
   const clock = mock.clock(on, { now: Date.parse('2026-12-08T10:00:00Z') })
 
   return { sent, clock }
@@ -84,4 +86,63 @@ test('without python the band says so instead of breaking', async ($, on) => {
   const row = await ui.find({ type: 'Text', text: /needs python3/ })
   expect(row?.text).toContain('Token Tree needs python3')
   await ui.unmount()
+})
+
+const PANE = {
+  plugin: 'token-tree',
+  component: 'Pane',
+  requestId: 'token-tree',
+  props: {
+    title: 'Bonsai',
+    isFocused: false,
+    bodyColumns: 40,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 30 },
+    view: {},
+  },
+} as const
+
+function okPython() {
+  return () => ({
+    exitCode: 0,
+    stdout: JSON.stringify(VIEW),
+    stderr: '',
+    isStdoutTruncated: false,
+    isStderrTruncated: false,
+  })
+}
+
+test('the pane shows the big tree, the tip and the reset time', async ($, on) => {
+  const { clock } = engine(on, okPython())
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect((await ui.find({ type: 'Text', text: /Leaves are turning/ }))?.text).toBe(VIEW.tip)
+    expect((await ui.find({ type: 'Text', text: /resets in/ }))?.text).toBe(
+      'Your limit resets in 1h 12m.',
+    )
+    await ui.unmount()
+  }
+})
+
+test('/bonsai hide and show toggle the band', async ($, on) => {
+  const { clock } = engine(on, okPython())
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
+
+  const hidden = await $.command.run({ command: 'bonsai', args: 'hide' })
+  expect(hidden.text).toContain('hidden')
+  let ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /Autumn/ })).toBeUndefined()
+  await ui.unmount()
+
+  await $.command.run({ command: 'bonsai', args: 'show' })
+  ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /Autumn/ }))?.text).toBe(VIEW.label)
+  await ui.unmount()
+
+  const opened = await $.command.run({ command: 'bonsai', args: '' })
+  expect(opened.text).toBe('Bonsai opened.')
 })
