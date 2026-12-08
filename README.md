@@ -17,26 +17,34 @@ Watching a usage number go up is stressful. Token Tree turns it into something y
 glance without thinking about it. As you use your **5-hour plan limit**, your bonsai moves
 through the seasons. When the window resets, it blooms again in a shower of petals.
 
+It stays quiet: a single line under the prompt tells you what's **left**, and the tree itself
+only steps forward when something actually changes.
+
 ## What it looks like
 
-**Above the prompt:** one calm line that is always there.
+**Every day: a whisper.** One small line under the prompt, for example `🍂 48% left · resets in 2h 12m`.
+Nothing sits above the message box.
 
-<img src="assets/in-app-band.svg" width="760" alt="Illustration of the desktop app with a small autumn bonsai and the line 'Autumn · 64% of 5-hour limit · resets in 2h 12m' above the message box">
+**When something changes: a moment.** When your bonsai moves into a new season, or your limit
+resets, the drawn tree appears above the prompt. It steps back after your next message or after
+five minutes, or straight away with ×.
+
+<img src="assets/in-app-band.svg" width="760" alt="Illustration of the desktop app: a small bonsai above the message box says 'Your bonsai turned autumn · 48% of your 5-hour limit left', and the line under the message box says '48% left · resets in 2h 12m'">
 
 **`/bonsai`:** a side pane with a larger, animated tree, a progress bar, the reset time and a gentle tip.
 
-<img src="assets/in-app-pane.svg" width="760" alt="Illustration of the side pane with a large autumn bonsai, a progress bar at 64%, the reset time and a tip">
+<img src="assets/in-app-pane.svg" width="760" alt="Illustration of the side pane with a large autumn bonsai, a progress bar showing 36% left, the reset time and a tip">
 
 **In the terminal:** the same tree, drawn in coloured text.
 
-<img src="assets/in-app-terminal.svg" width="760" alt="Illustration of the terminal with a text-drawn bonsai and a one-line usage band above the prompt">
+<img src="assets/in-app-terminal.svg" width="760" alt="Illustration of the terminal with a text-drawn bonsai and the whisper line under the prompt">
 
 <sub>These pictures are illustrations made by the plugin's own drawing engine. The tree, text and
 colours are exactly what the plugin draws; the window around them is simplified.</sub>
 
 ### The seasons
 
-| Spring · 0–25% | Summer · 25–50% | Autumn · 50–75% | Late autumn · 75–90% | Winter · 90–100% |
+| Spring · 100–75% left | Summer · 75–50% left | Autumn · 50–25% left | Late autumn · 25–10% left | Winter · under 10% left |
 | :---: | :---: | :---: | :---: | :---: |
 | <img src="assets/spring.svg" width="140" alt="Bonsai in spring with pink blossoms"> | <img src="assets/summer.svg" width="140" alt="Bonsai in summer with a full green canopy"> | <img src="assets/autumn.svg" width="140" alt="Bonsai in autumn with golden leaves"> | <img src="assets/late_autumn.svg" width="140" alt="Bonsai in late autumn with a few rust-coloured leaves"> | <img src="assets/winter.svg" width="140" alt="Bonsai in winter with bare, snowy branches"> |
 | Fresh leaves and blossoms | A full, steady canopy | Leaves turn gold and start to fall | Only a few leaves left | Bare branches and snow |
@@ -51,8 +59,8 @@ At the prompt of any Claude Code session:
 /plugin install token-tree --marketplace MozartofCode/Token-Tree
 ```
 
-Answer `y` to add the marketplace, then pick a scope. The bonsai appears above your prompt
-right away.
+Answer `y` to add the marketplace, then pick a scope. Your bonsai's line appears under the
+prompt after Claude's next reply.
 
 Prefer the command line? This does the same thing:
 
@@ -77,6 +85,7 @@ claude plugin install token-tree@token-tree
 
 The demo plays a whole 5-hour window in about 30 seconds, from spring blossoms to winter snow,
 ends with the reset bloom, and then goes back to your real usage. It spends no tokens.
+Watch above the prompt and the side pane while it plays.
 
 ## Commands
 
@@ -84,10 +93,14 @@ ends with the reset bloom, and then goes back to your real usage. It spends no t
 | --- | --- |
 | `/bonsai` | Opens the side pane with the large animated tree |
 | `/bonsai demo` | Plays every season in about 30 seconds, without using tokens |
-| `/bonsai hide` | Hides the line above the prompt (remembered across sessions) |
-| `/bonsai show` | Brings it back |
+| `/bonsai style auto` | The default: a whisper under the prompt, and the tree for moments |
+| `/bonsai style whisper` | Only the line under the prompt, never the tree above it |
+| `/bonsai style band` | The tree always above the prompt |
+| `/bonsai style off` | Nothing on screen; `/bonsai` still opens the tree |
+| `/bonsai hide` / `/bonsai show` | Shortcuts for `style off` / `style auto` |
 
-You can also press **Open** on the line above the prompt to open the pane.
+Your style is remembered across sessions. During a moment you can also press **Open** to see the
+big tree.
 
 ## What the tree measures
 
@@ -112,8 +125,8 @@ cd Token-Tree
 **1. Run the tests**
 
 ```bash
-python3 -m unittest discover -s tests -t .   # the Python engine (42 tests)
-claude plugin test .                         # the Claude Code shell (5 tests)
+python3 -m unittest discover -s tests -t .   # the Python engine (55 tests)
+claude plugin test .                         # the Claude Code shell (11 tests)
 claude plugin validate .                     # manifest, hooks and type checks
 ```
 
@@ -159,6 +172,7 @@ Claude Code ──usage──▶ hooks/register.tsx ──JSON──▶ engine/b
 | File | Job |
 | --- | --- |
 | `health.py` | Usage % → season, colours, leaf density, wording and reset countdown |
+| `moments.py` | Decides when a change deserves the tree above the prompt (a new season, a reset) |
 | `tree.py` | A seeded, informal-upright (*moyogi*) bonsai skeleton |
 | `render_svg.py` | The pane card and the small icon, with SMIL animation (falling leaves, snow, petals) |
 | `render_text.py` | The coloured text tree for the terminal |
@@ -172,8 +186,8 @@ user site-packages, and it is given only the numbers it needs.
 - **No network access.** Token Tree makes no requests of any kind; its manifest declares no hosts.
 - **No data collected.** Nothing leaves your machine. It reads only the usage figures Claude Code
   already shows you.
-- **What it stores:** your tree's shape number and whether you hid the line, in Claude Code's own
-  plugin store on your computer.
+- **What it stores:** your tree's shape number and your chosen style, in Claude Code's own plugin
+  store on your computer.
 - **What it runs:** only its own `engine/` with your local `python3`, with a 15-second timeout.
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
@@ -183,9 +197,10 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 | You see | What to do |
 | --- | --- |
 | "Token Tree needs python3 to grow" | Install Python 3.9+ and make sure `python3 --version` works in a terminal, then start a new session. |
-| "Token Tree is sprouting…" | Normal at the start: the tree appears after Claude's first reply. |
-| "of context window" instead of "of 5-hour limit" | Your account reports no plan limit, so the tree follows the context window. |
-| Nothing above the prompt | You may have hidden it: run `/bonsai show`. |
+| "Token Tree wakes up after Claude's first reply" | Normal at the start of a session. |
+| "of context" instead of a 5-hour figure | Your account reports no plan limit, so the tree follows the context window. |
+| Nothing above the prompt | That's normal in the default style: the tree shows up there only for moments. Want it always? `/bonsai style band`. |
+| Nothing under the prompt either | You may have turned it off: run `/bonsai show`. |
 | `/bonsai` is not recognised | Check that the plugin is installed and enabled: `claude plugin list`. |
 
 ## Uninstall

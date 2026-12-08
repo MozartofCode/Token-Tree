@@ -31,10 +31,11 @@ def nest(svg: str, x: float, y: float, w: float, h: float) -> str:
     return svg.replace("<svg ", f'<svg x="{x}" y="{y}" width="{w}" height="{h}" ', 1)
 
 
-def view(pct: float) -> dict:
+def view(pct: float, previous: dict = None) -> dict:
     return bridge.build_view({
         "percent": pct, "source": "five_hour", "seed": SEED, "now": NOW_MS,
         "resetsAt": "2026-12-08T13:12:00Z" if pct < 100 else "2026-12-08T10:20:00Z",
+        "previous": previous,
     })
 
 
@@ -69,7 +70,7 @@ def timelapse() -> str:
             f'{card}'
             f'<text x="160" y="346" font-family="{FONT}" font-size="15" font-weight="600" '
             f'fill="#3b3b3b" text-anchor="middle">{escape(caption)}</text>'
-            f'{progress(40, 362, 240, pct, h.palette.leaf if pct < 95 else "#8a6d5a", "5-hour limit used")}'
+            f'{progress(40, 362, 240, round(100 - pct, 1), h.palette.leaf if pct < 95 else "#8a6d5a", "5-hour limit left")}'
             f'</g>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 392" width="320" height="392" '
             f'role="img"><title>Token Tree through a 5-hour window</title>'
@@ -83,16 +84,23 @@ def chat_lines(x: float, y: float, widths, color="#e9e6df") -> str:
     return "".join(out)
 
 
-def band_row(x: float, y: float, v: dict) -> str:
+def moment_row(x: float, y: float, v: dict) -> str:
+    """The band in auto style: shown only for a moment, here a new season."""
     icon = nest(v["svgBand"], x, y - 20, 28, 28)
-    label = escape(v["label"])
-    reset = escape("· " + v["resetText"]) if v["resetText"] else ""
     return (f'{icon}'
-            f'<text x="{x + 36}" y="{y - 1}" font-family="{FONT}" font-size="13.5" fill="#2f2f2f">{label}'
-            f'<tspan fill="#8a8a8a"> {reset}</tspan></text>'
-            f'<rect x="{x + 392}" y="{y - 17}" width="54" height="24" rx="7" fill="#fff" stroke="#d9d5cc"/>'
-            f'<text x="{x + 419}" y="{y - 1}" font-family="{FONT}" font-size="12.5" fill="#4a4a4a" '
-            f'text-anchor="middle">Open</text>')
+            f'<text x="{x + 36}" y="{y - 1}" font-family="{FONT}" font-size="13.5" fill="#2f2f2f">'
+            f'{escape(v["moment"]["text"])}</text>'
+            f'<rect x="{x + 452}" y="{y - 17}" width="54" height="24" rx="7" fill="#fff" stroke="#d9d5cc"/>'
+            f'<text x="{x + 479}" y="{y - 1}" font-family="{FONT}" font-size="12.5" fill="#4a4a4a" '
+            f'text-anchor="middle">Open</text>'
+            f'<text x="{x + 528}" y="{y - 1}" font-family="{FONT}" font-size="15" fill="#9a968e" '
+            f'text-anchor="middle">×</text>')
+
+
+def whisper(x: float, y: float, v: dict, fill: str = "#8a8a8a", font: str = FONT) -> str:
+    """The status row under the prompt: always there in auto style."""
+    return (f'<text x="{x}" y="{y}" font-family="{font}" font-size="12" fill="{fill}">'
+            f'{escape(v["statusLine"])}</text>')
 
 
 def composer(x: float, y: float, w: float) -> str:
@@ -117,13 +125,14 @@ def window(w: float, h: float, body: str, title: str) -> str:
 
 
 def in_app_band() -> str:
-    v = view(64)
+    v = view(52, previous={"season": "summer", "percent": 48, "source": "five_hour"})
     body = (chat_lines(410, 70, [260, 180], "#ece7dc")
             + chat_lines(60, 120, [520, 480, 540, 300])
             + chat_lines(60, 210, [500, 360])
-            + band_row(64, 286, v)
-            + composer(52, 300, 656))
-    return window(760, 390, body, "Token Tree above the prompt in the desktop app")
+            + moment_row(64, 286, v)
+            + composer(52, 300, 656)
+            + whisper(60, 386, v))
+    return window(760, 410, body, "A moment above the prompt: the bonsai turned autumn")
 
 
 def in_app_pane() -> str:
@@ -140,7 +149,7 @@ def in_app_pane() -> str:
             f'<text x="{pane_x + 20}" y="90" font-family="{FONT}" font-size="14" font-weight="600" '
             f'fill="#2f2f2f">{escape(v["label"])}</text>'
             f'{tree_svg}'
-            f'{progress(pane_x + 20, 360, 270, 64, h.palette.leaf, "5-hour limit used")}'
+            f'{progress(pane_x + 20, 360, 270, v["left"], h.palette.leaf, "5-hour limit left")}'
             f'<text x="{pane_x + 20}" y="402" font-family="{FONT}" font-size="12.5" fill="#8a8a8a">'
             f'Your limit {escape(v["resetText"])}.</text>'
             f'<text font-family="{FONT}" font-size="12.5" fill="#3b3b3b">'
@@ -150,8 +159,8 @@ def in_app_pane() -> str:
             + chat_lines(40, 120, [480, 440, 500, 280])
             + chat_lines(40, 210, [470, 380, 430])
             + chat_lines(40, 290, [330])
-            + band_row(44, 412, v)
-            + composer(32, 426, 530)
+            + composer(32, 410, 530)
+            + whisper(40, 496, v)
             + pane)
     return window(900, 520, body, "Token Tree's side pane, opened with /bonsai")
 
@@ -172,13 +181,12 @@ def in_app_terminal() -> str:
         spans = "".join(
             f'<tspan fill="{run["color"] or "#d7dde3"}">{escape(run["text"])}</tspan>' for run in row)
         lines.append(f'<text x="24" y="{y}" xml:space="preserve">{spans}</text>')
-    y += 34
-    lines.append(f'<text x="24" y="{y}" fill="#8b949e">{escape(v["textLine"])}  '
-                 f'<tspan fill="#d7dde3">[ Open ]</tspan></text>')
-    y += 14
+    y += 28
     lines.append(f'<rect x="16" y="{y}" width="728" height="34" rx="6" fill="none" stroke="#4b5560"/>'
                  f'<text x="28" y="{y + 22}" fill="#d7dde3">&gt; <tspan fill="#5d6772">▌</tspan></text>')
-    height = y + 64
+    y += 54
+    lines.append(whisper(24, y, v, fill="#8b949e", font=MONO))
+    height = y + 30
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 {height}" width="760" '
             f'height="{height}" role="img"><title>Token Tree in the terminal</title>'
             f'<rect width="760" height="{height}" rx="12" fill="#161b22"/>'

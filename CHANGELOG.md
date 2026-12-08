@@ -4,6 +4,24 @@ All notable changes to Token Tree are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-08
+
+A calmer default: Token Tree now whispers, and only shows the tree when something changes.
+
+### Added
+- **Auto style (the new default).** A small line under the prompt, for example
+  `🍂 48% left · resets in 2h 12m`. The drawn tree appears above the prompt only for a moment:
+  when your bonsai moves into a new season or your limit resets. It steps back after your next
+  message, after five minutes, or with ×.
+- `/bonsai style auto|whisper|band|off` to choose how Token Tree shows itself, remembered across
+  sessions. `band` keeps the 1.0 look.
+
+### Changed
+- Wording shows what is **left** instead of what is used ("37% of your 5-hour limit left"),
+  and the pane's progress bar counts what is left.
+- `/bonsai hide` and `/bonsai show` are now shortcuts for `style off` and `style auto`.
+  If you hid the band in 1.0, Token Tree starts in `off`.
+
 ## [1.0.0] - 2026-12-08
 
 The first public release.
@@ -22,4 +40,5 @@ The first public release.
 - A clear message instead of a broken view when python3 is missing.
 - `TOKEN_TREE_FAKE_PERCENT` to pin the tree at any percentage while developing.
 
+[1.1.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.1.0
 [1.0.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.0.0
