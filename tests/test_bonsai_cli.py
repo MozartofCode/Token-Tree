@@ -88,6 +88,13 @@ class CliTests(unittest.TestCase):
         out = io.StringIO()
         self.assertEqual(bonsai.main(io.StringIO("{not json"), out), 1)
 
+    def test_output_is_ascii_so_any_console_can_carry_it(self):
+        out = io.StringIO()
+        bonsai.main(io.StringIO('{"percent": 10}'), out)
+        text = out.getvalue()
+        text.encode("ascii")  # Windows' cp1252 console cannot encode the emoji raw
+        self.assertTrue(json.loads(text)["statusLine"].startswith("\U0001f338"))
+
     def test_launcher_end_to_end(self):
         env = {**os.environ, "CLAUDE_PLUGIN_ROOT": str(ROOT)}
         env.pop("TOKEN_TREE_FAKE_PERCENT", None)

@@ -90,7 +90,9 @@ def main(stdin=sys.stdin, stdout=sys.stdout) -> int:
     except (ValueError, TypeError, json.JSONDecodeError) as err:
         stdout.write(json.dumps({"error": str(err)}))
         return 1
-    stdout.write(json.dumps(view, ensure_ascii=False, separators=(",", ":")))
+    # ASCII-only JSON (emoji as \uXXXX escapes): safe on any console encoding,
+    # Windows' cp1252 included, and the shell's JSON.parse reads it unchanged.
+    stdout.write(json.dumps(view, ensure_ascii=True, separators=(",", ":")))
     return 0
 
 

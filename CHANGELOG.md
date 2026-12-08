@@ -4,6 +4,12 @@ All notable changes to Token Tree are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-08
+
+### Fixed
+- Windows: the engine crashed writing emoji to a cp1252 console, so the tree never appeared and
+  Token Tree said it needed python3. The engine now sends ASCII-only JSON.
+
 ## [1.1.0] - 2026-12-08
 
 A calmer default: Token Tree now whispers, and only shows the tree when something changes.
@@ -40,5 +46,6 @@ The first public release.
 - A clear message instead of a broken view when python3 is missing.
 - `TOKEN_TREE_FAKE_PERCENT` to pin the tree at any percentage while developing.
 
+[1.1.1]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.1.1
 [1.1.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.1.0
 [1.0.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.0.0

@@ -125,7 +125,7 @@ cd Token-Tree
 **1. Run the tests**
 
 ```bash
-python3 -m unittest discover -s tests -t .   # the Python engine (55 tests)
+python3 -m unittest discover -s tests -t .   # the Python engine (56 tests)
 claude plugin test .                         # the Claude Code shell (11 tests)
 claude plugin validate .                     # manifest, hooks and type checks
 ```
