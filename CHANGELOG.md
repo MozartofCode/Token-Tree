@@ -4,6 +4,19 @@ All notable changes to Token Tree are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-08
+
+Fewer words.
+
+### Changed
+- The line under the prompt is now two numbers: `🍂 37% ↻ 1h 12m` (left, and when it resets).
+- A moment above the prompt shows just the small tree and the same two numbers, instead of a
+  sentence. Hover the tree for the full sentence.
+
+### Removed
+- `/bonsai style`. `/bonsai hide` and `/bonsai show` remain; the 1.1 `band` and `whisper` styles
+  fold back into the default.
+
 ## [1.1.1] - 2026-12-08
 
 ### Fixed
@@ -46,6 +59,7 @@ The first public release.
 - A clear message instead of a broken view when python3 is missing.
 - `TOKEN_TREE_FAKE_PERCENT` to pin the tree at any percentage while developing.
 
+[1.2.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.2.0
 [1.1.1]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.1.1
 [1.1.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.1.0
 [1.0.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.0.0

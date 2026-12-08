@@ -22,14 +22,15 @@ only steps forward when something actually changes.
 
 ## What it looks like
 
-**Every day: a whisper.** One small line under the prompt, for example `🍂 48% left · resets in 2h 12m`.
-Nothing sits above the message box.
+**Every day: a whisper.** One small line under the prompt, for example `🍂 48% ↻ 2h 12m`:
+how much of your limit is left, and ↻ when it resets. Nothing sits above the message box.
 
 **When something changes: a moment.** When your bonsai moves into a new season, or your limit
-resets, the drawn tree appears above the prompt. It steps back after your next message or after
-five minutes, or straight away with ×.
+resets, the small drawn tree appears above the prompt with the same two numbers. Hover it for
+the full sentence. It steps back after your next message or after five minutes, or straight away
+with ×.
 
-<img src="assets/in-app-band.svg" width="760" alt="Illustration of the desktop app: a small bonsai above the message box says 'Your bonsai turned autumn · 48% of your 5-hour limit left', and the line under the message box says '48% left · resets in 2h 12m'">
+<img src="assets/in-app-band.svg" width="760" alt="Illustration of the desktop app: a small autumn bonsai above the message box with '48% ↻ 2h 12m', and the same line under the message box">
 
 **`/bonsai`:** a side pane with a larger, animated tree, a progress bar, the reset time and a gentle tip.
 
@@ -93,14 +94,11 @@ Watch above the prompt and the side pane while it plays.
 | --- | --- |
 | `/bonsai` | Opens the side pane with the large animated tree |
 | `/bonsai demo` | Plays every season in about 30 seconds, without using tokens |
-| `/bonsai style auto` | The default: a whisper under the prompt, and the tree for moments |
-| `/bonsai style whisper` | Only the line under the prompt, never the tree above it |
-| `/bonsai style band` | The tree always above the prompt |
-| `/bonsai style off` | Nothing on screen; `/bonsai` still opens the tree |
-| `/bonsai hide` / `/bonsai show` | Shortcuts for `style off` / `style auto` |
+| `/bonsai hide` | Hides the line and the moments; `/bonsai` still opens the tree |
+| `/bonsai show` | Brings them back |
 
-Your style is remembered across sessions. During a moment you can also press **Open** to see the
-big tree.
+Hiding is remembered across sessions. During a moment you can also press **Open** to see the big
+tree.
 
 ## What the tree measures
 
@@ -125,7 +123,7 @@ cd Token-Tree
 **1. Run the tests**
 
 ```bash
-python3 -m unittest discover -s tests -t .   # the Python engine (56 tests)
+python3 -m unittest discover -s tests -t .   # the Python engine (58 tests)
 claude plugin test .                         # the Claude Code shell (11 tests)
 claude plugin validate .                     # manifest, hooks and type checks
 ```
@@ -186,7 +184,7 @@ user site-packages, and it is given only the numbers it needs.
 - **No network access.** Token Tree makes no requests of any kind; its manifest declares no hosts.
 - **No data collected.** Nothing leaves your machine. It reads only the usage figures Claude Code
   already shows you.
-- **What it stores:** your tree's shape number and your chosen style, in Claude Code's own plugin
+- **What it stores:** your tree's shape number and whether you hid it, in Claude Code's own plugin
   store on your computer.
 - **What it runs:** only its own `engine/` with your local `python3`, with a 15-second timeout.
 
@@ -199,8 +197,8 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 | "Token Tree needs python3 to grow" | Install Python 3.9+ and make sure `python3 --version` works in a terminal, then start a new session. |
 | "Token Tree wakes up after Claude's first reply" | Normal at the start of a session. |
 | "of context" instead of a 5-hour figure | Your account reports no plan limit, so the tree follows the context window. |
-| Nothing above the prompt | That's normal in the default style: the tree shows up there only for moments. Want it always? `/bonsai style band`. |
-| Nothing under the prompt either | You may have turned it off: run `/bonsai show`. |
+| Nothing above the prompt | That's normal: the tree shows up there only when the season changes or your limit resets. |
+| Nothing under the prompt either | You may have hidden it: run `/bonsai show`. |
 | `/bonsai` is not recognised | Check that the plugin is installed and enabled: `claude plugin list`. |
 
 ## Uninstall

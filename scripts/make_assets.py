@@ -85,20 +85,20 @@ def chat_lines(x: float, y: float, widths, color="#e9e6df") -> str:
 
 
 def moment_row(x: float, y: float, v: dict) -> str:
-    """The band in auto style: shown only for a moment, here a new season."""
+    """Above the prompt, only for a moment: the small tree and two numbers."""
     icon = nest(v["svgBand"], x, y - 20, 28, 28)
     return (f'{icon}'
             f'<text x="{x + 36}" y="{y - 1}" font-family="{FONT}" font-size="13.5" fill="#2f2f2f">'
-            f'{escape(v["moment"]["text"])}</text>'
-            f'<rect x="{x + 452}" y="{y - 17}" width="54" height="24" rx="7" fill="#fff" stroke="#d9d5cc"/>'
-            f'<text x="{x + 479}" y="{y - 1}" font-family="{FONT}" font-size="12.5" fill="#4a4a4a" '
+            f'{escape(v["bandText"])}</text>'
+            f'<rect x="{x + 150}" y="{y - 17}" width="54" height="24" rx="7" fill="#fff" stroke="#d9d5cc"/>'
+            f'<text x="{x + 177}" y="{y - 1}" font-family="{FONT}" font-size="12.5" fill="#4a4a4a" '
             f'text-anchor="middle">Open</text>'
-            f'<text x="{x + 528}" y="{y - 1}" font-family="{FONT}" font-size="15" fill="#9a968e" '
+            f'<text x="{x + 224}" y="{y - 1}" font-family="{FONT}" font-size="15" fill="#9a968e" '
             f'text-anchor="middle">×</text>')
 
 
 def whisper(x: float, y: float, v: dict, fill: str = "#8a8a8a", font: str = FONT) -> str:
-    """The status row under the prompt: always there in auto style."""
+    """The status row under the prompt: always there unless hidden."""
     return (f'<text x="{x}" y="{y}" font-family="{font}" font-size="12" fill="{fill}">'
             f'{escape(v["statusLine"])}</text>')
 
