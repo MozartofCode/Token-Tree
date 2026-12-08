@@ -1,0 +1,82 @@
+import io
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from datetime import datetime, timezone
+
+from engine import bonsai
+
+NOW_MS = datetime(2026, 12, 8, 10, 0, tzinfo=timezone.utc).timestamp() * 1000
+
+ROOT = Path(__file__).resolve().parent.parent
+KEYS = {"season", "percent", "source", "label", "resetText", "tip", "svgBand",
+        "svgPane", "textArt", "textLine", "alt"}
+
+# The exact launcher the TypeScript shell uses.
+LAUNCHER = ("import os,runpy,sys;sys.path.insert(0,os.environ['CLAUDE_PLUGIN_ROOT']);"
+            "runpy.run_module('engine.bonsai',run_name='__main__')")
+
+
+def run(request) -> tuple:
+    out = io.StringIO()
+    code = bonsai.main(io.StringIO(json.dumps(request)), out)
+    return code, json.loads(out.getvalue())
+
+
+class CliTests(unittest.TestCase):
+    def test_full_view(self):
+        code, view = run({"percent": 63, "source": "five_hour",
+                          "resetsAt": "2026-12-08T11:12:30Z",
+                          "now": NOW_MS, "seed": 7})
+        self.assertEqual(code, 0)
+        self.assertEqual(set(view), KEYS)
+        self.assertEqual(view["season"], "autumn")
+        self.assertEqual(view["label"], "Autumn · 63% of 5-hour limit")
+        self.assertEqual(view["resetText"], "resets in 1h 12m")
+        self.assertTrue(view["svgPane"].startswith("<svg"))
+        self.assertIsInstance(view["textArt"][0][0]["text"], str)
+
+    def test_context_fallback_has_no_reset(self):
+        _, view = run({"percent": 20, "source": "context", "resetsAt": "2026-12-08T11:00:00Z"})
+        self.assertEqual(view["label"], "Spring · 20% of context window")
+        self.assertEqual(view["resetText"], "")
+
+    def test_no_reading_yet(self):
+        _, view = run({})
+        self.assertEqual(view["label"], "Waiting for your first reply…")
+
+    def test_unknown_source_defaults(self):
+        _, view = run({"percent": 5, "source": "weekly"})
+        self.assertEqual(view["source"], "five_hour")
+
+    def test_fake_percent_env(self):
+        with mock.patch.dict(os.environ, {"TOKEN_TREE_FAKE_PERCENT": "95"}):
+            _, view = run({"percent": 10})
+        self.assertEqual(view["season"], "winter")
+
+    def test_bad_input(self):
+        out = io.StringIO()
+        self.assertEqual(bonsai.main(io.StringIO("[1,2]"), out), 1)
+        self.assertIn("error", json.loads(out.getvalue()))
+        out = io.StringIO()
+        self.assertEqual(bonsai.main(io.StringIO('{"percent": "lots"}'), out), 1)
+        out = io.StringIO()
+        self.assertEqual(bonsai.main(io.StringIO("{not json"), out), 1)
+
+    def test_launcher_end_to_end(self):
+        env = {**os.environ, "CLAUDE_PLUGIN_ROOT": str(ROOT)}
+        env.pop("TOKEN_TREE_FAKE_PERCENT", None)
+        proc = subprocess.run([sys.executable, "-I", "-c", LAUNCHER], cwd="/",
+                              input='{"percent": 40}', capture_output=True,
+                              text=True, env=env, timeout=20)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["season"], "summer")
+
+
+if __name__ == "__main__":
+    unittest.main()

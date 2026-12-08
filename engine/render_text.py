@@ -45,7 +45,8 @@ def _leaf_char(h: Health, rng: random.Random) -> str:
 
 
 def art(h: Health, seed: int = 7) -> List[List[Run]]:
-    rng = random.Random(seed)
+    rng = random.Random(seed)            # leaf ranks: same order at every percent
+    pick = random.Random(seed + 1)       # leaf characters, kept apart from the ranks
     rows: List[List[Run]] = []
     snow = h.snow
     for r, line in enumerate(TEMPLATE):
@@ -54,7 +55,7 @@ def art(h: Health, seed: int = 7) -> List[List[Run]]:
             if ch == "@":
                 rank = rng.random()
                 if rank < h.foliage:
-                    leaf = _leaf_char(h, rng)
+                    leaf = _leaf_char(h, pick)
                     color = h.palette.blossom if leaf == "*" else h.palette.leaf
                     runs.append((leaf, color))
                 else:
