@@ -389,11 +389,14 @@ export const register: Register = on => {
     const [glyph, ...rest] = line.split(' ')
 
     return (
-      <Box flexDirection="row" alignItems="center" gap={2}>
+      <Box flexDirection="row" alignItems="center" flexGrow={1} gap={2}>
         <Box flexDirection="row" alignItems="center" gap={1}>
           <Text size="heading">{glyph}</Text>
           <Text dimColor tabular>{rest.join(' ')}</Text>
         </Box>
+        {/* a stretchy gap: where the row lets this group grow, it pushes the
+            tree to the left end and keeps the app's labels at the right */}
+        <Box flexGrow={1} />
         {await next(e)}
       </Box>
     )
