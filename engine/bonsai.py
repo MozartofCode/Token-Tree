@@ -10,6 +10,7 @@ Reads one JSON request on stdin and writes one JSON view on stdout:
               "svgBand", "svgPane", "textArt", "textLine", "statusLine",
               "bandText" ('37% ↻ 1h 12m'), "hoverText" (the full sentence),
               "color" (the season's leaf colour, for the highlighted line),
+              "chipColor" / "chipColorLit" (the chip's tint, quiet and on a change),
               "moment": {"kind": "season" | "reset", "text"} | null, "alt"}
 
 Set TOKEN_TREE_FAKE_PERCENT=0..100 to preview any season without spending tokens.
@@ -84,6 +85,10 @@ def build_view(request: Dict[str, Any]) -> Dict[str, Any]:
         "bandText": band_text,
         "hoverText": hover,
         "color": h.palette.leaf,
+        # the chip beside the model name: the season's leaf colour as a see-through
+        # tint (8-digit hex), so it sits well on light and dark themes alike
+        "chipColor": h.palette.leaf + "26",
+        "chipColorLit": h.palette.leaf + "4d",
         "moment": moment,
         "left": health.left(h),
         "alt": render_svg.alt_text(h, health.SOURCE_LABELS[source]),

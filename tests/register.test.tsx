@@ -16,6 +16,8 @@ const VIEW = {
   bandText: '37% ↻ 1h 12m',
   hoverText: '37% of your 5-hour limit left · resets in 1h 12m',
   color: '#e07b39',
+  chipColor: '#e07b3926',
+  chipColorLit: '#e07b394d',
   moment: null as null | { kind: string; text: string },
   alt: 'Bonsai in autumn',
 }
@@ -137,7 +139,10 @@ async function hintLine($: any, surface: 'desktop' | 'terminal' = 'desktop') {
   const glyph = await ui.find({ type: 'Text', text: /^(🌸|🌳|🍂|🍁|❄️|🌱)$/u })
   await ui.unmount()
 
-  return row ? `${glyph?.text} ${row.text}` : undefined
+  if (!row) {
+    return undefined
+  }
+  return glyph ? `${glyph.text} ${row.text}` : row.text // the terminal draws one plain line
 }
 
 test('auto: a quiet whisper under the prompt, no band', async ($, on) => {
@@ -292,23 +297,20 @@ test('/bonsai demo lights the line, walks every season, then returns', async ($,
   expect(await isLit($)).toBe(false) // back to normal
 })
 
-test('the model row pushes the tree left by the width of the pane', async ($, on) => {
-  const { clock } = engine(on)
+test('the line is a chip in the season colour beside the model, brighter on a change', async ($, on) => {
+  const { clock } = engine(on, { python: () => ran({ ...VIEW, moment: MOMENT }) })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
 
-  const beside = await $.ui.mount({
-    plugin: 'token-tree',
-    component: 'BesidePrompt',
-    surface: 'desktop',
-    props: { maxColumns: 10, floatRows: 4, floatColumns: 100, isWorking: false, view: {} },
-  } as any)
-  await beside.unmount()
-  await clock.advance(2500) // the width reaches state on the next layout tick
+  const lit = await $.ui.mount({ ...HINT, surface: 'desktop' })
+  const chips = await lit.findAll({ type: 'Box' })
+  await lit.unmount()
+  expect(chips.some((box: any) => box.props?.backgroundColor === VIEW.chipColorLit)).toBe(true)
 
-  const ui = await $.ui.mount({ ...HINT, surface: 'desktop' })
-  const boxes = await ui.findAll({ type: 'Box' })
-  await ui.unmount()
-  // 100 columns, less margins (10), labels (24), the line (14 + 2) and slack (4)
-  expect(boxes.some((box: any) => box.props?.width === 46)).toBe(true)
+  await $.prompt.submit({ text: 'next task', wait: true, origin: { kind: 'composer' } })
+  await clock.settle()
+  const quiet = await $.ui.mount({ ...HINT, surface: 'desktop' })
+  const calm = await quiet.findAll({ type: 'Box' })
+  await quiet.unmount()
+  expect(calm.some((box: any) => box.props?.backgroundColor === VIEW.chipColor)).toBe(true)
 })

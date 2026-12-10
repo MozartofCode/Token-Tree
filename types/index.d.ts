@@ -21,6 +21,8 @@ export type TreeView = {
   bandText: string
   hoverText: string
   color: string
+  chipColor: string
+  chipColorLit: string
   moment: Moment | null
   alt: string
 }
@@ -33,7 +35,6 @@ declare module 'claude-code' {
       style: Style
       moment: Shaped<Moment | null>
       demo: boolean
-      layoutColumns: number
     }
   }
 }

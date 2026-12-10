@@ -7,9 +7,10 @@ All notable changes to Token Tree are listed here. The format follows
 ## [Unreleased]
 
 ### Changed
-- The line sits in the same row as the model name, under the message box.
+- The line is now a chip in the season's colour beside the model name, under the message box,
+  so it looks the same in every window size.
 - Nothing appears above the message box any more. When the season changes or your limit resets,
-  the line under it lights up in the season's colour until your next message or five minutes.
+  the chip lights up until your next message or five minutes.
 
 ## [1.2.2] - 2026-12-09
 

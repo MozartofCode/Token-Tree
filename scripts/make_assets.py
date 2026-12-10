@@ -96,10 +96,26 @@ def whisper(x: float, y: float, v: dict, fill: str = "#8a8a8a", font: str = FONT
             f'{escape(v["statusLine"])}</text>')
 
 
+def chip(right: float, y: float, v: dict, lit: bool = False) -> str:
+    """The chip beside the model name, its right edge at `right`: emoji and numbers
+    on a see-through tint of the season's colour, brighter on a change."""
+    glyph, _, rest = v["statusLine"].partition(" ")
+    width = 16 + 7.6 * len(rest) + 26
+    x = right - width
+    alpha = ".30" if lit else ".15"
+    weight = "600" if lit else "500"
+    return (f'<rect x="{x}" y="{y - 14}" width="{width}" height="20" rx="10" '
+            f'fill="{v["color"]}" fill-opacity="{alpha}"/>'
+            f'<text x="{x + 9}" y="{y}" font-family="{FONT}" font-size="12">'
+            f'<tspan>{escape(glyph)} </tspan>'
+            f'<tspan fill="{v["color"]}" font-weight="{weight}">{escape(rest)}</tspan></text>')
+
+
 def model_labels(right: float, y: float) -> str:
     """The app's own labels at the right of the row under the prompt."""
     return (f'<text x="{right}" y="{y}" font-family="{FONT}" font-size="12" fill="#8a8a8a" '
-            f'text-anchor="end"><tspan fill="#2f2f2f">Opus 5.5</tspan>   Medium   Auto</text>')
+            f'text-anchor="end"><tspan fill="#2f2f2f">Opus 5.5</tspan>'
+            f'<tspan dx="10">Medium</tspan><tspan dx="10">Auto</tspan></text>')
 
 
 def composer(x: float, y: float, w: float) -> str:
@@ -129,9 +145,9 @@ def in_app_band() -> str:
             + chat_lines(60, 120, [520, 480, 540, 300])
             + chat_lines(60, 210, [500, 360])
             + composer(52, 300, 656)
-            + whisper(60, 386, v, lit=True)
+            + chip(540, 386, v, lit=True)
             + model_labels(700, 386))
-    return window(760, 410, body, "The line under the prompt lights up: the bonsai turned autumn")
+    return window(760, 410, body, "The chip beside the model lights up: the bonsai turned autumn")
 
 
 def in_app_pane() -> str:
@@ -159,7 +175,8 @@ def in_app_pane() -> str:
             + chat_lines(40, 210, [470, 380, 430])
             + chat_lines(40, 290, [330])
             + composer(32, 410, 530)
-            + whisper(40, 496, v)
+            + chip(398, 496, v)
+            + model_labels(556, 496)
             + pane)
     return window(900, 520, body, "Token Tree's side pane, opened with /bonsai")
 

@@ -15,7 +15,7 @@ NOW_MS = datetime(2026, 12, 8, 10, 0, tzinfo=timezone.utc).timestamp() * 1000
 
 ROOT = Path(__file__).resolve().parent.parent
 KEYS = {"season", "percent", "left", "source", "label", "resetText", "tip", "svgBand",
-        "svgPane", "textArt", "textLine", "statusLine", "bandText", "hoverText", "color",
+        "svgPane", "textArt", "textLine", "statusLine", "bandText", "hoverText", "color", "chipColor", "chipColorLit",
         "moment", "alt"}
 
 # The exact launcher the TypeScript shell uses.
@@ -40,6 +40,8 @@ class CliTests(unittest.TestCase):
         self.assertEqual(view["label"], "Autumn · 37% of your 5-hour limit left")
         self.assertEqual(view["statusLine"], "🍂 37% ↻ 1h 12m")
         self.assertEqual(view["bandText"], "37% ↻ 1h 12m")
+        self.assertRegex(view["chipColor"], r"^#[0-9a-f]{6}26$")
+        self.assertTrue(view["chipColorLit"].startswith(view["color"]))
         self.assertEqual(view["hoverText"], "37% of your 5-hour limit left · resets in 1h 12m")
         self.assertIn("<title>37% of your 5-hour limit left · resets in 1h 12m</title>", view["svgBand"])
         self.assertEqual(view["left"], 37)

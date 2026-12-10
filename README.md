@@ -22,14 +22,15 @@ only steps forward when something actually changes.
 
 ## What it looks like
 
-**Every day: a whisper.** One small line under the prompt, for example `🍂 48% ↻ 2h 12m`:
-how much of your limit is left, and ↻ when it resets. Nothing sits above the message box.
+**Every day: a chip.** A small badge in the season's colour beside the model name under the
+message box, for example `🍂 48% ↻ 2h 12m`: how much of your limit is left, and ↻ when it resets.
+Nothing sits above the message box.
 
 **When something changes: it lights up.** When your bonsai moves into a new season, or your
-limit resets, the same line turns bold in the season's colour. It goes quiet again after your next
-message or after five minutes.
+limit resets, the chip turns brighter. It goes quiet again after your next message or after five
+minutes.
 
-<img src="assets/in-app-band.svg" width="760" alt="Illustration of the desktop app: under the message box, '48% ↻ 2h 12m' lit in autumn orange, with Opus 5.5, Medium and Auto at the right">
+<img src="assets/in-app-band.svg" width="760" alt="Illustration of the desktop app: under the message box, an orange chip reading '48% ↻ 2h 12m' beside Opus 5.5, Medium and Auto">
 
 **`/bonsai`:** a side pane with a larger, animated tree, a progress bar, the reset time and a gentle tip.
 
@@ -85,7 +86,7 @@ claude plugin install token-tree@token-tree
 
 The demo plays a whole 5-hour window in about 30 seconds, from spring blossoms to winter snow,
 ends with the reset bloom, and then goes back to your real usage. It spends no tokens.
-Watch the line under the message box and the side pane while it plays.
+Watch the chip under the message box and the side pane while it plays.
 
 ## Commands
 

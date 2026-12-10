@@ -29,34 +29,6 @@ const error = atom({ plugin: 'token-tree', key: 'error' } as const, null)
 const style = atom({ plugin: 'token-tree', key: 'style' } as const, 'auto')
 const moment = atom({ plugin: 'token-tree', key: 'moment' } as const, null, { shape: 'moment-1' })
 const demo = atom({ plugin: 'token-tree', key: 'demo' } as const, false)
-// the chat pane's width in cells, read as BesidePrompt draws (drawing may not
-// write state), to push the tree to the left end of the model row; the row
-// picks a new width up at its next redraw
-let paneColumns = 0
-const layoutColumns = atom({ plugin: 'token-tree', key: 'layoutColumns' } as const, 0)
-
-async function syncLayout($: EngineInterface): Promise<void> {
-  if ((await read($, layoutColumns)) !== paneColumns) {
-    await update($, layoutColumns, () => paneColumns)
-  }
-}
-
-// The model row under the prompt is the message box's width: the pane less
-// its margins. The app's own labels (Opus 5.5 · Medium · Auto ◯) take about
-// LABEL_COLUMNS; SLACK keeps the tree short of the left edge if a guess is off.
-const SIDE_MARGIN_COLUMNS = 5
-const LAYOUT_MS = 2000
-const LABEL_COLUMNS = 24
-const SLACK_COLUMNS = 4
-
-function spacerColumns(pane: number, line: string): number {
-  if (pane <= 0) {
-    return 0
-  }
-  const ours = [...line].length + 2
-  return Math.max(0, Math.floor(pane - 2 * SIDE_MARGIN_COLUMNS - LABEL_COLUMNS - ours - SLACK_COLUMNS))
-}
-
 const PANE = 'token-tree'
 const PANE_TITLE = 'Bonsai'
 
@@ -309,7 +281,6 @@ export const register: Register = on => {
     await loadStyle($)
     void refreshSoon($, true)
     $.clock.every(REFRESH_MS, () => void refreshSoon($))
-    $.clock.every(LAYOUT_MS, () => void syncLayout($))
 
     return started
   })
@@ -364,43 +335,52 @@ export const register: Register = on => {
   })
 
   // Under the prompt, in the model row, just before the app's own labels
-  // (Opus 5.5 · Medium · Auto): the season's emoji and '37% ↻ 1h 12m'. Plugins
-  // can only add to that right-hand group of labels and it will not stretch, so
-  // a fixed spacer sized from the pane's width pushes the tree to the left.
+  // (Opus 5.5 · Medium · Auto): a chip in the season's colour with the emoji
+  // and '37% ↻ 1h 12m'. That group of labels is the one spot under the prompt
+  // that looks the same in every version and window size. On a change (a new
+  // season, a reset) or during the demo the chip lights up until the next
+  // message or five minutes. The terminal draws the plain line.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const line = await whisperLine($)
     if (!line) {
       return next(e)
     }
     const { Box, Text } = $.ui.resolve(e)
-    const [glyph, ...rest] = line.split(' ')
     const tree = await read($, view)
-    // a change (a new season, a reset) or the demo: the line lights up in the
-    // season's colour until the next message or five minutes
     const isLit = tree !== null && ((await read($, demo)) ||
       ((await read($, style)) === 'auto' && (await read($, moment)) !== null))
-    const numbers = isLit && tree
-      ? <Text color={tree.color} weight="semibold" tabular>{rest.join(' ')}</Text>
-      : <Text dimColor tabular>{rest.join(' ')}</Text>
+
+    if (e.surface === 'terminal' || !tree) {
+      return (
+        <Box flexDirection="row" gap={2}>
+          <Text dimColor={!isLit} bold={isLit}>{line}</Text>
+          {await next(e)}
+        </Box>
+      )
+    }
+
+    const [glyph, ...rest] = line.split(' ')
+    const tint = isLit ? tree.chipColorLit : tree.chipColor
 
     return (
       <Box flexDirection="row" alignItems="center" gap={2}>
-        <Box flexDirection="row" alignItems="center" gap={1}>
-          <Text size="heading">{glyph}</Text>
-          {numbers}
+        <Box
+          flexDirection="row"
+          alignItems="center"
+          gap={1}
+          paddingX={1}
+          backgroundColor={tint}
+          borderStyle="round"
+          borderColor={tint}
+        >
+          <Text>{glyph}</Text>
+          <Text color={tree.color} weight={isLit ? 'semibold' : 'medium'} tabular>
+            {rest.join(' ')}
+          </Text>
         </Box>
-        <Box width={spacerColumns(await read($, layoutColumns), line)} height={1} flexShrink={0} />
         {await next(e)}
       </Box>
     )
-  })
-
-  // A cell of width 0 beside the prompt: it takes no room and draws nothing,
-  // and tells the model row how wide the pane is.
-  on('ui.render', { component: 'BesidePrompt' }, async ($, e) => {
-    paneColumns = e.props.floatColumns
-    const { Box } = $.ui.resolve(e)
-    return <Box width={0} height={1} />
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
