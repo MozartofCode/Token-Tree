@@ -127,7 +127,7 @@ cd Token-Tree
 
 ```bash
 python3 -m unittest discover -s tests -t .   # the Python engine (58 tests)
-claude plugin test .                         # the Claude Code shell (14 tests)
+claude plugin test .                         # the Claude Code shell (17 tests)
 claude plugin validate .                     # manifest, hooks and type checks
 ```
 
@@ -187,7 +187,8 @@ user site-packages, and it is given only the numbers it needs.
 - **No network access.** Token Tree makes no requests of any kind; its manifest declares no hosts.
 - **No data collected.** Nothing leaves your machine. It reads only the usage figures Claude Code
   already shows you.
-- **What it stores:** your tree's shape number and whether you hid it, in Claude Code's own
+- **What it stores:** your tree's shape number, whether you hid it, and your last 5-hour reading
+  (the percentage and reset time) so a new session can show it straight away, in Claude Code's own
   plugin store on your computer.
 - **What it runs:** only its own `engine/` with your local `python3`, with a 15-second timeout.
 
@@ -198,7 +199,7 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 | You see | What to do |
 | --- | --- |
 | "🌱 needs python3" | Install Python 3.9+ and make sure `python3 --version` works in a terminal, then start a new session. |
-| "🌱 …" | Normal at the start of a session: the numbers appear after Claude's first reply. |
+| Just "🌱" | Normal the very first time: the numbers appear after Claude's first reply. After that, new sessions start with your last reading. |
 | "of context left" instead of a reset time | Your account reports no plan limit, so the tree follows the context window. |
 | Only a tree, no numbers | You're in icon mode for this session: run `/bonsai show` for the full chip, or `/bonsai` for the details. |
 | Nothing beside the model name | You may have hidden it: run `/bonsai show`. |

@@ -80,6 +80,7 @@ function ran(view: object) {
 type Options = {
   python?: (argv: readonly string[], stdin: string) => any
   store?: Record<string, unknown>
+  usage?: unknown
 }
 
 function engine(on: any, options: Options = {}) {
@@ -88,7 +89,7 @@ function engine(on: any, options: Options = {}) {
   const python = options.python ?? (() => ran(VIEW))
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
   on('session.usage', () => ({
-    value: {
+    value: options.usage ?? {
       startedAt: 0,
       context: { window: 200000, percent: 12 },
       rateLimits: [{ kind: 'five_hour', percentUsed: 63, resetsAt: '2026-12-08T11:12:30Z' }],
@@ -342,4 +343,44 @@ test('icon mode lasts one session: a new session starts with the numbers', async
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
   expect(await hintLine($)).toBe(VIEW.statusLine)
+})
+
+test('a new session shows the last limit seen before its first reply', async ($, on) => {
+  const { sent, clock } = engine(on, {
+    store: { lastLimit: { percentUsed: 21, resetsAt: '2026-12-08T12:00:00Z' } },
+    usage: { startedAt: 0, context: { window: 200000 }, rateLimits: [] },
+  })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
+
+  const request = JSON.parse(sent[0] ?? '{}')
+  expect(request.source).toBe('five_hour')
+  expect(request.percent).toBe(21)
+  expect(request.resetsAt).toBe('2026-12-08T12:00:00Z')
+})
+
+test('a stored limit whose window has reset shows a fresh window', async ($, on) => {
+  const { sent, clock } = engine(on, {
+    store: { lastLimit: { percentUsed: 80, resetsAt: '2026-12-08T09:00:00Z' } },
+    usage: { startedAt: 0, context: { window: 200000 }, rateLimits: [] },
+  })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
+
+  const request = JSON.parse(sent[0] ?? '{}')
+  expect(request.percent).toBe(0)
+  expect(request.resetsAt).toBe(null)
+})
+
+test('before any reading the row shows a plain sprout, no tint or dots', async ($, on) => {
+  const { clock } = engine(on, { python: () => ran({ ...VIEW, statusLine: '🌱 …', bandText: '' }) })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
+
+  const ui = await $.ui.mount({ ...HINT, surface: 'desktop' })
+  const texts = await ui.findAll({ type: 'Text' })
+  await ui.unmount()
+  expect(texts.some((t: any) => t.text === '🌱')).toBe(true)
+  expect(texts.some((t: any) => /…/.test(t.text ?? ''))).toBe(false)
+  expect(texts.some((t: any) => t.props?.backgroundColor)).toBe(false)
 })

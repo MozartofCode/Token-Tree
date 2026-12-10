@@ -137,7 +137,13 @@ async function refresh($: EngineInterface, force = false): Promise<void> {
   }
   const usage = await $.session.usage()
   const now = await $.clock.now()
-  const limit = usage.rateLimits.find(r => r.kind === 'five_hour')
+  const live = usage.rateLimits.find(r => r.kind === 'five_hour')
+  if (live) {
+    await $.store.set('lastLimit', { percentUsed: live.percentUsed, resetsAt: live.resetsAt ?? null })
+  }
+  // a new session hears no limit until Claude's first reply: show the last one
+  // seen, or a fresh window if that one has already reset
+  const limit = live ?? (await lastLimit($, now))
   const request: Request = limit
     ? {
         percent: limit.percentUsed,
@@ -180,6 +186,24 @@ async function refresh($: EngineInterface, force = false): Promise<void> {
     await update($, error, () => String(err instanceof Error ? err.message : err))
   }
   await applyStatus($)
+}
+
+type StoredLimit = { percentUsed: number; resetsAt: string | null }
+
+async function lastLimit($: EngineInterface, now: number): Promise<StoredLimit | undefined> {
+  const stored = await $.store.get('lastLimit')
+  if (typeof stored !== 'object' || stored === null) {
+    return undefined
+  }
+  const { percentUsed, resetsAt } = stored as Partial<StoredLimit>
+  if (typeof percentUsed !== 'number') {
+    return undefined
+  }
+  const resetMs = typeof resetsAt === 'string' ? Date.parse(resetsAt) : NaN
+  if (!Number.isNaN(resetMs) && resetMs <= now) {
+    return { percentUsed: 0, resetsAt: null } // that window has reset since
+  }
+  return { percentUsed, resetsAt: typeof resetsAt === 'string' ? resetsAt : null }
 }
 
 // one refresh at a time; later callers share the one in flight
@@ -370,6 +394,17 @@ export const register: Register = on => {
           {isLit && tree && e.surface !== 'terminal'
             ? <Text backgroundColor={tree.chipColorLit}>{` ${glyph} `}</Text>
             : <Text bold={isLit}>{glyph}</Text>}
+          {await next(e)}
+        </Box>
+      )
+    }
+
+    // before any reading at all (a new account, no limit and no context yet):
+    // a quiet sprout, with no tint and no placeholder dots
+    if (tree && tree.bandText === '') {
+      return (
+        <Box flexDirection="row" gap={2}>
+          <Text dimColor>{glyph}</Text>
           {await next(e)}
         </Box>
       )
