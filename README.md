@@ -72,8 +72,10 @@ claude plugin install token-tree@token-tree
 
 ### Requirements
 
-- **Claude Code** with plugin hooks support (built and tested on 2.1.335), in the terminal,
-  the desktop app or an editor.
+- **Claude Code** with plugin hooks support (built and tested on 2.1.335): the **Code** tab of
+  the Claude desktop app, Claude Code in a terminal, or Claude Code in VS Code or JetBrains.
+  Token Tree is a Claude Code plugin, so it does not appear in regular chats in the Claude app
+  or on claude.ai.
 - **python3** (3.9 or newer) on your `PATH`. macOS and most developer machines already have it.
   On Windows, `python` works too. Nothing to `pip install`: the engine uses only Python's
   standard library.
@@ -94,11 +96,12 @@ Watch the chip under the message box and the side pane while it plays.
 | --- | --- |
 | `/bonsai` | Opens the side pane with the large animated tree |
 | `/bonsai demo` | Plays every season in about 30 seconds, without using tokens |
-| `/bonsai icon` | Just the season's tree beside the model name, no numbers; it lights up on a change |
+| `/bonsai icon` | Just the season's tree beside the model name for this session, no numbers; it lights up on a change |
 | `/bonsai hide` | Hides the chip; `/bonsai` still opens the tree |
 | `/bonsai show` | Brings the full chip back |
 
-Your choice of icon, hidden or full chip is remembered across sessions.
+Hiding is remembered across sessions. Icon mode lasts for the current session, so every new
+session starts with the numbers.
 
 ## What the tree measures
 
@@ -184,8 +187,8 @@ user site-packages, and it is given only the numbers it needs.
 - **No network access.** Token Tree makes no requests of any kind; its manifest declares no hosts.
 - **No data collected.** Nothing leaves your machine. It reads only the usage figures Claude Code
   already shows you.
-- **What it stores:** your tree's shape number and your display choice (chip, icon or hidden), in
-  Claude Code's own plugin store on your computer.
+- **What it stores:** your tree's shape number and whether you hid it, in Claude Code's own
+  plugin store on your computer.
 - **What it runs:** only its own `engine/` with your local `python3`, with a 15-second timeout.
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
@@ -197,10 +200,10 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 | "🌱 needs python3" | Install Python 3.9+ and make sure `python3 --version` works in a terminal, then start a new session. |
 | "🌱 …" | Normal at the start of a session: the numbers appear after Claude's first reply. |
 | "of context left" instead of a reset time | Your account reports no plan limit, so the tree follows the context window. |
-| Only a tree, no numbers | You're in icon mode: run `/bonsai show` for the full chip, or `/bonsai` for the details. |
+| Only a tree, no numbers | You're in icon mode for this session: run `/bonsai show` for the full chip, or `/bonsai` for the details. |
 | Nothing beside the model name | You may have hidden it: run `/bonsai show`. |
 | The chip sits next to the model name, not at the far left | That's expected: Claude Code places plugin items beside its own labels in that row. |
-| `/bonsai` is not recognised | Check that the plugin is installed and enabled: `claude plugin list`. |
+| `/bonsai` is not recognised | Check that you're in Claude Code (not a regular Claude chat), and that the plugin is installed and enabled: `claude plugin list`. |
 
 ## Uninstall
 

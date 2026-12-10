@@ -251,7 +251,11 @@ async function openPane($: EngineInterface): Promise<void> {
 }
 
 async function setStyle($: EngineInterface, next: Style): Promise<void> {
-  await $.store.set('style', next)
+  // icon mode lasts for this session only, so every new session starts with
+  // the numbers; hidden or shown is remembered across sessions
+  if (next !== 'icon') {
+    await $.store.set('style', next)
+  }
   await update($, style, () => next)
   if (next === 'off') {
     await clearMoment($)
@@ -260,19 +264,19 @@ async function setStyle($: EngineInterface, next: Style): Promise<void> {
 }
 
 async function loadStyle($: EngineInterface): Promise<void> {
-  // 'off' and 'icon' are kept; 1.0's bandHidden flag carries over as off, and
-  // 1.1's other styles (whisper, band) fold back into the default
+  // only 'off' is kept across sessions (icon mode is for one session; 1.3.0
+  // stored it, and it folds back into the default); 1.0's bandHidden flag
+  // carries over as off, and 1.1's other styles (whisper, band) fold back too
   const stored = await $.store.get('style')
   const hidden = stored === 'off' || (stored === undefined && (await $.store.get('bandHidden')) === true)
-  const loaded: Style = hidden ? 'off' : stored === 'icon' ? 'icon' : 'auto'
-  await update($, style, () => loaded)
+  await update($, style, () => (hidden ? 'off' : 'auto'))
 }
 
 const SHOWN_TEXT =
   'Token Tree is on: a chip beside the model name that lights up when the season changes or your limit resets.'
 const HIDDEN_TEXT = 'Token Tree is hidden. /bonsai still opens the tree, and /bonsai show brings it back.'
 const ICON_TEXT =
-  'Token Tree shows just the tree beside the model name; it lights up on a change. /bonsai opens the numbers, /bonsai show brings the chip back.'
+  'Token Tree shows just the tree beside the model name for this session; it lights up on a change. /bonsai opens the numbers, /bonsai show brings the chip back.'
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {

@@ -337,12 +337,9 @@ test('/bonsai icon shows just the tree, lit on a change', async ($, on) => {
   expect(await hintLine($)).toBe(VIEW.statusLine)
 })
 
-test('a stored icon style is kept across sessions', async ($, on) => {
-  const { clock } = engine(on, { store: { style: 'icon' } })
+test('icon mode lasts one session: a new session starts with the numbers', async ($, on) => {
+  const { clock } = engine(on, { store: { style: 'icon' } }) // as 1.3.0 left it
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
-  expect(await hintLine($)).toBeUndefined()
-  const ui = await $.ui.mount({ ...HINT, surface: 'desktop' })
-  expect((await ui.find({ type: 'Text', text: /🍂/ }))?.text.trim()).toBe('🍂')
-  await ui.unmount()
+  expect(await hintLine($)).toBe(VIEW.statusLine)
 })

@@ -4,6 +4,13 @@ All notable changes to Token Tree are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-09
+
+### Changed
+- `/bonsai icon` lasts for the current session only, so every new session starts with the
+  numbers. Hiding is still remembered.
+- The README says plainly that Token Tree runs in Claude Code, not in regular Claude chats.
+
 ## [1.3.0] - 2026-12-09
 
 ### Added
@@ -83,6 +90,7 @@ The first public release.
 - A clear message instead of a broken view when python3 is missing.
 - `TOKEN_TREE_FAKE_PERCENT` to pin the tree at any percentage while developing.
 
+[1.3.1]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.3.1
 [1.3.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.3.0
 [1.2.2]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.2.2
 [1.2.1]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.2.1
