@@ -373,9 +373,10 @@ export const register: Register = on => {
           borderStyle="round"
           borderColor={tint}
         >
-          <Text>{glyph}</Text>
-          <Text color={tree.color} weight={isLit ? 'semibold' : 'medium'} tabular>
-            {rest.join(' ')}
+          {/* the app ignores a Box's background in this row, so the tint is
+              painted on the text itself, padded with a space each side */}
+          <Text backgroundColor={tint} color={tree.color} weight={isLit ? 'semibold' : 'medium'} tabular>
+            {` ${glyph} ${rest.join(' ')} `}
           </Text>
         </Box>
         {await next(e)}

@@ -136,13 +136,9 @@ async function bandIsEmpty($: any) {
 async function hintLine($: any, surface: 'desktop' | 'terminal' = 'desktop') {
   const ui = await $.ui.mount({ ...HINT, surface })
   const row = await ui.find({ type: 'Text', text: /↻|needs python3/ })
-  const glyph = await ui.find({ type: 'Text', text: /^(🌸|🌳|🍂|🍁|❄️|🌱)$/u })
   await ui.unmount()
 
-  if (!row) {
-    return undefined
-  }
-  return glyph ? `${glyph.text} ${row.text}` : row.text // the terminal draws one plain line
+  return row?.text.trim() // the desktop chip pads its text with a space each side
 }
 
 test('auto: a quiet whisper under the prompt, no band', async ($, on) => {
@@ -303,14 +299,14 @@ test('the line is a chip in the season colour beside the model, brighter on a ch
   await clock.settle()
 
   const lit = await $.ui.mount({ ...HINT, surface: 'desktop' })
-  const chips = await lit.findAll({ type: 'Box' })
+  const chips = await lit.findAll({ type: 'Text' })
   await lit.unmount()
-  expect(chips.some((box: any) => box.props?.backgroundColor === VIEW.chipColorLit)).toBe(true)
+  expect(chips.some((text: any) => text.props?.backgroundColor === VIEW.chipColorLit)).toBe(true)
 
   await $.prompt.submit({ text: 'next task', wait: true, origin: { kind: 'composer' } })
   await clock.settle()
   const quiet = await $.ui.mount({ ...HINT, surface: 'desktop' })
-  const calm = await quiet.findAll({ type: 'Box' })
+  const calm = await quiet.findAll({ type: 'Text' })
   await quiet.unmount()
-  expect(calm.some((box: any) => box.props?.backgroundColor === VIEW.chipColor)).toBe(true)
+  expect(calm.some((text: any) => text.props?.backgroundColor === VIEW.chipColor)).toBe(true)
 })
