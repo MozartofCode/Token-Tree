@@ -15,7 +15,7 @@ NOW_MS = datetime(2026, 12, 8, 10, 0, tzinfo=timezone.utc).timestamp() * 1000
 
 ROOT = Path(__file__).resolve().parent.parent
 KEYS = {"season", "percent", "left", "source", "label", "resetText", "tip", "svgBand",
-        "svgPane", "textArt", "textLine", "statusLine", "bandText", "hoverText",
+        "svgPane", "textArt", "textLine", "statusLine", "bandText", "hoverText", "color",
         "moment", "alt"}
 
 # The exact launcher the TypeScript shell uses.

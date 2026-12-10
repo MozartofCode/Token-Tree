@@ -9,6 +9,7 @@ Reads one JSON request on stdin and writes one JSON view on stdout:
     view:    {"season", "percent", "left", "source", "label", "resetText", "tip",
               "svgBand", "svgPane", "textArt", "textLine", "statusLine",
               "bandText" ('37% ↻ 1h 12m'), "hoverText" (the full sentence),
+              "color" (the season's leaf colour, for the highlighted line),
               "moment": {"kind": "season" | "reset", "text"} | null, "alt"}
 
 Set TOKEN_TREE_FAKE_PERCENT=0..100 to preview any season without spending tokens.
@@ -82,6 +83,7 @@ def build_view(request: Dict[str, Any]) -> Dict[str, Any]:
         "statusLine": render_text.status(h, source, short),
         "bandText": band_text,
         "hoverText": hover,
+        "color": h.palette.leaf,
         "moment": moment,
         "left": health.left(h),
         "alt": render_svg.alt_text(h, health.SOURCE_LABELS[source]),

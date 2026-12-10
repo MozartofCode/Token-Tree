@@ -20,6 +20,7 @@ export type TreeView = {
   statusLine: string
   bandText: string
   hoverText: string
+  color: string
   moment: Moment | null
   alt: string
 }
@@ -32,6 +33,7 @@ declare module 'claude-code' {
       style: Style
       moment: Shaped<Moment | null>
       demo: boolean
+      layoutColumns: number
     }
   }
 }

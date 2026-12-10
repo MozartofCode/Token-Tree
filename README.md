@@ -25,12 +25,11 @@ only steps forward when something actually changes.
 **Every day: a whisper.** One small line under the prompt, for example `🍂 48% ↻ 2h 12m`:
 how much of your limit is left, and ↻ when it resets. Nothing sits above the message box.
 
-**When something changes: a moment.** When your bonsai moves into a new season, or your limit
-resets, the small drawn tree appears above the prompt with the same two numbers. Hover it for
-the full sentence. It steps back after your next message or after five minutes, or straight away
-with ×.
+**When something changes: it lights up.** When your bonsai moves into a new season, or your
+limit resets, the same line turns bold in the season's colour. It goes quiet again after your next
+message or after five minutes.
 
-<img src="assets/in-app-band.svg" width="760" alt="Illustration of the desktop app: a small autumn bonsai above the message box with '48% ↻ 2h 12m', and the same line under the message box">
+<img src="assets/in-app-band.svg" width="760" alt="Illustration of the desktop app: under the message box, '48% ↻ 2h 12m' lit in autumn orange, with Opus 5.5, Medium and Auto at the right">
 
 **`/bonsai`:** a side pane with a larger, animated tree, a progress bar, the reset time and a gentle tip.
 
@@ -86,7 +85,7 @@ claude plugin install token-tree@token-tree
 
 The demo plays a whole 5-hour window in about 30 seconds, from spring blossoms to winter snow,
 ends with the reset bloom, and then goes back to your real usage. It spends no tokens.
-Watch above the prompt and the side pane while it plays.
+Watch the line under the message box and the side pane while it plays.
 
 ## Commands
 
@@ -97,8 +96,7 @@ Watch above the prompt and the side pane while it plays.
 | `/bonsai hide` | Hides the line and the moments; `/bonsai` still opens the tree |
 | `/bonsai show` | Brings them back |
 
-Hiding is remembered across sessions. During a moment you can also press **Open** to see the big
-tree.
+Hiding is remembered across sessions.
 
 ## What the tree measures
 
@@ -170,7 +168,7 @@ Claude Code ──usage──▶ hooks/register.tsx ──JSON──▶ engine/b
 | File | Job |
 | --- | --- |
 | `health.py` | Usage % → season, colours, leaf density, wording and reset countdown |
-| `moments.py` | Decides when a change deserves the tree above the prompt (a new season, a reset) |
+| `moments.py` | Decides when a change deserves a highlight (a new season, a reset) |
 | `tree.py` | A seeded, informal-upright (*moyogi*) bonsai skeleton |
 | `render_svg.py` | The pane card and the small icon, with SMIL animation (falling leaves, snow, petals) |
 | `render_text.py` | The coloured text tree for the terminal |
@@ -197,7 +195,6 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 | "🌱 needs python3" | Install Python 3.9+ and make sure `python3 --version` works in a terminal, then start a new session. |
 | "🌱 …" | Normal at the start of a session: the numbers appear after Claude's first reply. |
 | "of context" instead of a 5-hour figure | Your account reports no plan limit, so the tree follows the context window. |
-| Nothing above the prompt | That's normal: the tree shows up there only when the season changes or your limit resets. |
 | Nothing under the prompt either | You may have hidden it: run `/bonsai show`. |
 | `/bonsai` is not recognised | Check that the plugin is installed and enabled: `claude plugin list`. |
 

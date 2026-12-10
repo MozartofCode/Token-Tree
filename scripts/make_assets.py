@@ -84,23 +84,22 @@ def chat_lines(x: float, y: float, widths, color="#e9e6df") -> str:
     return "".join(out)
 
 
-def moment_row(x: float, y: float, v: dict) -> str:
-    """Above the prompt, only for a moment: the small tree and two numbers."""
-    icon = nest(v["svgBand"], x, y - 20, 28, 28)
-    return (f'{icon}'
-            f'<text x="{x + 36}" y="{y - 1}" font-family="{FONT}" font-size="13.5" fill="#2f2f2f">'
-            f'{escape(v["bandText"])}</text>'
-            f'<rect x="{x + 150}" y="{y - 17}" width="54" height="24" rx="7" fill="#fff" stroke="#d9d5cc"/>'
-            f'<text x="{x + 177}" y="{y - 1}" font-family="{FONT}" font-size="12.5" fill="#4a4a4a" '
-            f'text-anchor="middle">Open</text>'
-            f'<text x="{x + 224}" y="{y - 1}" font-family="{FONT}" font-size="15" fill="#9a968e" '
-            f'text-anchor="middle">×</text>')
-
-
-def whisper(x: float, y: float, v: dict, fill: str = "#8a8a8a", font: str = FONT) -> str:
-    """The status row under the prompt: always there unless hidden."""
+def whisper(x: float, y: float, v: dict, fill: str = "#8a8a8a", font: str = FONT,
+            lit: bool = False) -> str:
+    """The line under the prompt: dim every day, lit in the season's colour on a change."""
+    if lit:
+        glyph, _, rest = v["statusLine"].partition(" ")
+        return (f'<text x="{x}" y="{y}" font-family="{font}" font-size="12">'
+                f'<tspan fill="{fill}">{escape(glyph)} </tspan>'
+                f'<tspan fill="{v["color"]}" font-weight="600">{escape(rest)}</tspan></text>')
     return (f'<text x="{x}" y="{y}" font-family="{font}" font-size="12" fill="{fill}">'
             f'{escape(v["statusLine"])}</text>')
+
+
+def model_labels(right: float, y: float) -> str:
+    """The app's own labels at the right of the row under the prompt."""
+    return (f'<text x="{right}" y="{y}" font-family="{FONT}" font-size="12" fill="#8a8a8a" '
+            f'text-anchor="end"><tspan fill="#2f2f2f">Opus 5.5</tspan>   Medium   Auto</text>')
 
 
 def composer(x: float, y: float, w: float) -> str:
@@ -129,10 +128,10 @@ def in_app_band() -> str:
     body = (chat_lines(410, 70, [260, 180], "#ece7dc")
             + chat_lines(60, 120, [520, 480, 540, 300])
             + chat_lines(60, 210, [500, 360])
-            + moment_row(64, 286, v)
             + composer(52, 300, 656)
-            + whisper(60, 386, v))
-    return window(760, 410, body, "A moment above the prompt: the bonsai turned autumn")
+            + whisper(60, 386, v, lit=True)
+            + model_labels(700, 386))
+    return window(760, 410, body, "The line under the prompt lights up: the bonsai turned autumn")
 
 
 def in_app_pane() -> str:

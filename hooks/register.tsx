@@ -33,11 +33,19 @@ const demo = atom({ plugin: 'token-tree', key: 'demo' } as const, false)
 // write state), to push the tree to the left end of the model row; the row
 // picks a new width up at its next redraw
 let paneColumns = 0
+const layoutColumns = atom({ plugin: 'token-tree', key: 'layoutColumns' } as const, 0)
+
+async function syncLayout($: EngineInterface): Promise<void> {
+  if ((await read($, layoutColumns)) !== paneColumns) {
+    await update($, layoutColumns, () => paneColumns)
+  }
+}
 
 // The model row under the prompt is the message box's width: the pane less
 // its margins. The app's own labels (Opus 5.5 · Medium · Auto ◯) take about
 // LABEL_COLUMNS; SLACK keeps the tree short of the left edge if a guess is off.
 const SIDE_MARGIN_COLUMNS = 5
+const LAYOUT_MS = 2000
 const LABEL_COLUMNS = 24
 const SLACK_COLUMNS = 4
 
@@ -301,6 +309,7 @@ export const register: Register = on => {
     await loadStyle($)
     void refreshSoon($, true)
     $.clock.every(REFRESH_MS, () => void refreshSoon($))
+    $.clock.every(LAYOUT_MS, () => void syncLayout($))
 
     return started
   })
@@ -354,47 +363,6 @@ export const register: Register = on => {
     return result
   })
 
-  // Above the prompt: only for a moment (or the demo), and then only the small
-  // tree icon and two numbers. Hovering the icon shows the full sentence.
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey) {
-      return next(e)
-    }
-    const isDemo = await read($, demo)
-    const isMoment = (await read($, style)) === 'auto' && (await read($, moment)) !== null
-    const tree = await read($, view)
-    if ((!isDemo && !isMoment) || !tree) {
-      return next(e)
-    }
-
-    const ui = $.ui.resolve(e)
-    const { Box, Button, Text } = ui
-    const open = <Button key="open" label="Open" dimColor onPress={() => openPane($)} />
-    const dismiss = isMoment && !isDemo ? (
-      <Button key="dismiss" label="×" role="dismiss" plain dimColor onPress={() => clearMoment($)} />
-    ) : null
-
-    if (!('Svg' in ui) || e.surface === 'terminal') {
-      return (
-        <Box flexDirection="row" justifyContent="flex-start" alignSelf="flex-start" gap={1}>
-          <Text>{isDemo ? `${tree.statusLine} · demo` : tree.statusLine}</Text>
-          {open}
-          {dismiss}
-        </Box>
-      )
-    }
-    const { Svg } = ui
-
-    return (
-      <Box flexDirection="row" alignItems="center" justifyContent="flex-start" alignSelf="flex-start" width="100%" gap={1}>
-        <Svg source={tree.svgBand} alt={tree.hoverText} width={24} height={24} isInteractive />
-        <Text tabular>{tree.bandText}</Text>
-        {open}
-        {dismiss}
-      </Box>
-    )
-  })
-
   // Under the prompt, in the model row, just before the app's own labels
   // (Opus 5.5 · Medium · Auto): the season's emoji and '37% ↻ 1h 12m'. Plugins
   // can only add to that right-hand group of labels and it will not stretch, so
@@ -406,14 +374,22 @@ export const register: Register = on => {
     }
     const { Box, Text } = $.ui.resolve(e)
     const [glyph, ...rest] = line.split(' ')
+    const tree = await read($, view)
+    // a change (a new season, a reset) or the demo: the line lights up in the
+    // season's colour until the next message or five minutes
+    const isLit = tree !== null && ((await read($, demo)) ||
+      ((await read($, style)) === 'auto' && (await read($, moment)) !== null))
+    const numbers = isLit && tree
+      ? <Text color={tree.color} weight="semibold" tabular>{rest.join(' ')}</Text>
+      : <Text dimColor tabular>{rest.join(' ')}</Text>
 
     return (
       <Box flexDirection="row" alignItems="center" gap={2}>
         <Box flexDirection="row" alignItems="center" gap={1}>
           <Text size="heading">{glyph}</Text>
-          <Text dimColor tabular>{rest.join(' ')}</Text>
+          {numbers}
         </Box>
-        <Box width={spacerColumns(paneColumns, line)} height={1} />
+        <Box width={spacerColumns(await read($, layoutColumns), line)} height={1} flexShrink={0} />
         {await next(e)}
       </Box>
     )

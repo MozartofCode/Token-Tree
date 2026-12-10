@@ -15,6 +15,7 @@ const VIEW = {
   statusLine: '🍂 37% ↻ 1h 12m',
   bandText: '37% ↻ 1h 12m',
   hoverText: '37% of your 5-hour limit left · resets in 1h 12m',
+  color: '#e07b39',
   moment: null as null | { kind: string; text: string },
   alt: 'Bonsai in autumn',
 }
@@ -110,12 +111,22 @@ function engine(on: any, options: Options = {}) {
   return { sent, status, clock }
 }
 
-async function bandText($: any, surface: 'desktop' | 'terminal', pattern: RegExp) {
-  const ui = await $.ui.mount({ ...BAND, surface })
-  const row = await ui.find({ type: 'Text', text: pattern })
+// whether the line under the prompt is lit (a change, or the demo)
+async function isLit($: any) {
+  const ui = await $.ui.mount({ ...HINT, surface: 'desktop' })
+  const lit = await ui.find({ type: 'Text', text: /↻/ })
   await ui.unmount()
 
-  return row?.text
+  return lit?.props?.weight === 'semibold' && lit?.props?.color === VIEW.color
+}
+
+// nothing is ever drawn above the prompt
+async function bandIsEmpty($: any) {
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  const found = await ui.find({ type: 'Text', text: /↻|%/ })
+  await ui.unmount()
+
+  return found === undefined
 }
 
 // the line Token Tree draws in the model row, before the app's labels:
@@ -144,36 +155,34 @@ test('auto: a quiet whisper under the prompt, no band', async ($, on) => {
   expect(await hintLine($, 'terminal')).toBe(VIEW.statusLine)
   // never the app's footer, which would put 'token-tree' beside the tree
   expect(status.every(text => text === undefined)).toBe(true)
-  for (const surface of ['desktop', 'terminal'] as const) {
-    expect(await bandText($, surface, /37%/)).toBeUndefined()
-  }
+  expect(await isLit($)).toBe(false)
+  expect(await bandIsEmpty($)).toBe(true)
 })
 
-test('auto: a moment shows the tree above the prompt until the next message', async ($, on) => {
+test('a change lights the line under the prompt until the next message', async ($, on) => {
   const { clock } = engine(on, { python: () => ran({ ...VIEW, moment: MOMENT }) })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
 
-  expect(await bandText($, 'desktop', /↻/)).toBe(VIEW.bandText)
-  expect(await bandText($, 'terminal', /↻/)).toBe(VIEW.statusLine)
-  expect(await bandText($, 'desktop', /turned autumn/)).toBeUndefined() // no sentence, just numbers
+  expect(await isLit($)).toBe(true)
+  expect(await bandIsEmpty($)).toBe(true) // the line lights up; nothing appears above the box
 
   await $.prompt.submit({ text: 'next task', wait: true, origin: { kind: 'composer' } })
   await clock.settle()
-  expect(await bandText($, 'desktop', /↻/)).toBeUndefined()
+  expect(await isLit($)).toBe(false)
 })
 
-test('auto: a moment fades by itself after five minutes', async ($, on) => {
+test('the highlight fades by itself after five minutes', async ($, on) => {
   let calls = 0
   const { clock } = engine(on, {
     python: () => ran({ ...VIEW, moment: calls++ === 0 ? MOMENT : null }),
   })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
-  expect(await bandText($, 'desktop', /↻/)).toBe(VIEW.bandText)
+  expect(await isLit($)).toBe(true)
 
   await clock.advance(5 * 60_000 + 1000)
-  expect(await bandText($, 'desktop', /↻/)).toBeUndefined()
+  expect(await isLit($)).toBe(false)
 })
 
 test('the engine is told the previous reading, so it can spot a change', async ($, on) => {
@@ -191,7 +200,7 @@ test('a 1.1 "band" style folds back into the default', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
   expect(await hintLine($)).toBe(VIEW.statusLine)
-  expect(await bandText($, 'desktop', /↻/)).toBeUndefined() // no always-on band any more
+  expect(await bandIsEmpty($)).toBe(true) // no always-on band any more
 })
 
 test('a 1.1 "whisper" style folds back into the default', async ($, on) => {
@@ -199,7 +208,7 @@ test('a 1.1 "whisper" style folds back into the default', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
   expect(await hintLine($)).toBe(VIEW.statusLine)
-  expect(await bandText($, 'desktop', /↻/)).toBeUndefined() // no always-on band any more
+  expect(await bandIsEmpty($)).toBe(true) // no always-on band any more
 })
 
 test('hide turns everything off and show brings auto back', async ($, on) => {
@@ -224,7 +233,7 @@ test('a hidden band from 1.0 carries over as off', async ($, on) => {
   await clock.settle()
 
   expect(status.filter(s => s !== undefined)).toEqual([])
-  expect(await bandText($, 'desktop', /Autumn/)).toBeUndefined()
+  expect(await hintLine($)).toBeUndefined()
 })
 
 test('without python the whisper says so instead of breaking', async ($, on) => {
@@ -258,7 +267,7 @@ test('the pane shows what is left, the reset time and the tip', async ($, on) =>
   expect((await $.command.run(bonsaiCommand(''))).text).toBe('Bonsai opened.')
 })
 
-test('/bonsai demo shows the band, walks every season, then returns', async ($, on) => {
+test('/bonsai demo lights the line, walks every season, then returns', async ($, on) => {
   const seen: number[] = []
   const { clock } = engine(on, {
     python: (_argv, stdin) => {
@@ -266,7 +275,7 @@ test('/bonsai demo shows the band, walks every season, then returns', async ($, 
       if (request.demo) {
         seen.push(request.percent)
       }
-      return ran({ ...VIEW, bandText: request.demo ? 'demo tree' : VIEW.bandText })
+      return ran(VIEW)
     },
   })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -274,13 +283,13 @@ test('/bonsai demo shows the band, walks every season, then returns', async ($, 
 
   const started = await $.command.run(bonsaiCommand('demo'))
   expect(started.text).toContain('Demo')
-  expect(await bandText($, 'desktop', /demo tree/)).toBe('demo tree')
+  expect(await isLit($)).toBe(true)
 
   await clock.advance(40_000)
   expect(seen[0]).toBe(0)
   expect(seen).toContain(100)
   expect(seen[seen.length - 1]).toBe(0) // the reset at the end
-  expect(await bandText($, 'desktop', /demo tree/)).toBeUndefined() // back to auto
+  expect(await isLit($)).toBe(false) // back to normal
 })
 
 test('the model row pushes the tree left by the width of the pane', async ($, on) => {
@@ -295,6 +304,7 @@ test('the model row pushes the tree left by the width of the pane', async ($, on
     props: { maxColumns: 10, floatRows: 4, floatColumns: 100, isWorking: false, view: {} },
   } as any)
   await beside.unmount()
+  await clock.advance(2500) // the width reaches state on the next layout tick
 
   const ui = await $.ui.mount({ ...HINT, surface: 'desktop' })
   const boxes = await ui.findAll({ type: 'Box' })
