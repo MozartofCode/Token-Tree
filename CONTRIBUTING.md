@@ -8,7 +8,7 @@ Thanks for helping the bonsai grow! Bug reports, ideas and pull requests are all
   stays a thin shell that gathers numbers, calls the engine and draws its answer.
 - **Standard library only.** Users should never need to `pip install` anything.
   The engine supports Python 3.9 and newer.
-- **No network access.** The plugin declares no hosts and must keep it that way.
+- **No network access.** The plugin makes no requests and must keep it that way.
 - **Calm by design.** New visuals should stay gentle: the tree rests, it never dies.
 
 ## Set up

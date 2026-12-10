@@ -2,7 +2,7 @@
 
 ## What Token Tree can and cannot do
 
-- It makes **no network requests**; its manifest declares no hosts.
+- It makes **no network requests** of any kind.
 - It runs **only its own `engine/` code**, with your local `python3 -I`, a 15-second timeout,
   and a small JSON request containing usage numbers.
 - It stores three values in Claude Code's local plugin store: a tree shape number, whether you

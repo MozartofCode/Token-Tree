@@ -184,13 +184,53 @@ user site-packages, and it is given only the numbers it needs.
 
 ## Privacy and security
 
-- **No network access.** Token Tree makes no requests of any kind; its manifest declares no hosts.
+- **No network access.** Token Tree makes no network requests of any kind.
 - **No data collected.** Nothing leaves your machine. It reads only the usage figures Claude Code
   already shows you.
 - **What it stores:** your tree's shape number, whether you hid it, and your last 5-hour reading
   (the percentage and reset time) so a new session can show it straight away, in Claude Code's own
   plugin store on your computer.
-- **What it runs:** only its own `engine/` with your local `python3`, with a 15-second timeout.
+
+### What it runs
+
+Token Tree runs one program: **your local Python 3**, to draw the tree. It tries `python3`, then
+`python`, always with this fixed command and nothing else:
+
+```text
+python3 -I -c "import os,runpy,sys;sys.path.insert(0,os.environ['CLAUDE_PLUGIN_ROOT']);runpy.run_module('engine.bonsai',run_name='__main__')"
+```
+
+- **Why Python:** all of the tree's logic (seasons, colours, the drawing) lives in the plugin's own
+  `engine/` folder, written in standard-library Python. Nothing is downloaded or installed.
+- **`-I`** runs Python in isolated mode: it ignores your Python environment variables and user
+  site-packages.
+- **`CLAUDE_PLUGIN_ROOT`** is the plugin's own install folder, which Claude Code provides through
+  its hook environment. Token Tree reads no other environment value, and no keys or secrets.
+- Each run has a 15-second timeout and exits when it has answered.
+
+### What it sends, and where
+
+Each time the tree refreshes, the hooks module sends one small JSON message to that local Python
+process on its standard input, and to nowhere else:
+
+```json
+{"percent": 63, "source": "five_hour", "resetsAt": "2026-12-09T23:12:00Z", "now": 1796900000000, "seed": 3107, "celebrate": false, "previous": {"season": "autumn", "percent": 63, "source": "five_hour"}}
+```
+
+That is: how much of your 5-hour limit (or context window) is used, when it resets, the current
+time, your tree's shape number and the last reading. Python answers with the drawing (SVG and
+text) on its standard output. The message never leaves your computer.
+
+### What its hooks do
+
+| Hook | What it does |
+| --- | --- |
+| `session.start` | Registers the `/bonsai` command, loads your settings and draws the first tree |
+| `command.run` (`/bonsai`) | Opens the pane, plays the demo, or switches chip, icon and hidden |
+| `prompt.submit` | Ends a highlight when you send your next message; the message itself is untouched |
+| `turn.complete`, `session.state` | Refresh the tree after each reply and when the session goes idle |
+| `ui.render` (`SessionMode`) | Draws the chip beside the model name |
+| `ui.render` (`Pane`) | Draws the large tree in the side pane |
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
 
