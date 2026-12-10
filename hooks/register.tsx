@@ -98,8 +98,8 @@ async function runEngine($: EngineInterface, request: Request): Promise<TreeView
 }
 
 // The whisper: the status row under the prompt, in auto and whisper styles.
-// The everyday line is drawn by the plugin itself in the footer row under the
-// prompt (SessionMode, beside the model and mode labels), with no name beside it. The app's
+// The everyday line is drawn by the plugin itself in the hint row under the
+// prompt (PromptHint), at the left and with no name beside it. The app's
 // footer status ($.ui.status) labels every entry with the plugin's name, so it
 // is only ever cleared, in case an older version left a line there.
 async function applyStatus($: EngineInterface): Promise<void> {
@@ -376,11 +376,11 @@ export const register: Register = on => {
     )
   })
 
-  // Under the prompt, in the same row as the model and mode labels. The app
-  // draws no Svg there, so the tree is the season's emoji, set a size larger
-  // than the row's text. The row stretches across so the tree sits at the left
-  // and the app's own labels stay at the right.
-  on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
+  // Under the prompt, in a row of its own at the left (the hint row): the
+  // season's emoji, set a size larger than the text, then '37% ↻ 1h 12m', then
+  // the app's own hint. (The model row's left end is not a site plugins can
+  // draw in, and the app's footer status puts the plugin's name beside it.)
+  on('ui.render', { component: 'PromptHint' }, async ($, e, next) => {
     const line = await whisperLine($)
     if (!line) {
       return next(e)
@@ -389,7 +389,7 @@ export const register: Register = on => {
     const [glyph, ...rest] = line.split(' ')
 
     return (
-      <Box flexDirection="row" alignItems="center" justifyContent="space-between" flexGrow={1} gap={2}>
+      <Box flexDirection="row" alignItems="center" justifyContent="flex-start" gap={2}>
         <Box flexDirection="row" alignItems="center" gap={1}>
           <Text size="heading">{glyph}</Text>
           <Text dimColor tabular>{rest.join(' ')}</Text>
