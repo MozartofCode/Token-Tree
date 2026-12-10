@@ -4,6 +4,13 @@ All notable changes to Token Tree are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.3] - 2026-12-09
+
+### Changed
+- The README says exactly what Token Tree runs (one fixed Python command, and why), what it sends
+  (one small JSON message to that local process, and nowhere else) and what each hook does.
+- Removed the `network` field from `plugin.json`, which Claude Code does not read.
+
 ## [1.3.2] - 2026-12-09
 
 ### Fixed
@@ -97,6 +104,7 @@ The first public release.
 - A clear message instead of a broken view when python3 is missing.
 - `TOKEN_TREE_FAKE_PERCENT` to pin the tree at any percentage while developing.
 
+[1.3.3]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.3.3
 [1.3.2]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.3.2
 [1.3.1]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.3.1
 [1.3.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.3.0
