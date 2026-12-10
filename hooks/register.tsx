@@ -19,7 +19,7 @@ const REFRESH_MS = 60_000
 const MOMENT_MS = 5 * 60_000
 const HELP =
   'Usage: /bonsai (open the tree) · /bonsai demo (every season in 30 seconds) · ' +
-  '/bonsai hide · /bonsai show'
+  '/bonsai icon (just the tree) · /bonsai hide · /bonsai show'
 const DEMO_STEPS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 94, 97, 100]
 const DEMO_STEP_MS = 1300
 
@@ -260,16 +260,19 @@ async function setStyle($: EngineInterface, next: Style): Promise<void> {
 }
 
 async function loadStyle($: EngineInterface): Promise<void> {
-  // 'off' is the only choice kept; 1.0's bandHidden flag carries over as off,
-  // and 1.1's other styles (whisper, band) fold back into the default
+  // 'off' and 'icon' are kept; 1.0's bandHidden flag carries over as off, and
+  // 1.1's other styles (whisper, band) fold back into the default
   const stored = await $.store.get('style')
   const hidden = stored === 'off' || (stored === undefined && (await $.store.get('bandHidden')) === true)
-  await update($, style, () => (hidden ? 'off' : 'auto'))
+  const loaded: Style = hidden ? 'off' : stored === 'icon' ? 'icon' : 'auto'
+  await update($, style, () => loaded)
 }
 
 const SHOWN_TEXT =
   'Token Tree is on: a chip beside the model name that lights up when the season changes or your limit resets.'
 const HIDDEN_TEXT = 'Token Tree is hidden. /bonsai still opens the tree, and /bonsai show brings it back.'
+const ICON_TEXT =
+  'Token Tree shows just the tree beside the model name; it lights up on a change. /bonsai opens the numbers, /bonsai show brings the chip back.'
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -277,7 +280,7 @@ export const register: Register = on => {
     await $.command.register({
       name: 'bonsai',
       description: 'Open your Token Tree bonsai; demo plays every season; hide or show it',
-      argumentHint: '[demo|hide|show]',
+      argumentHint: '[demo|icon|hide|show]',
     })
     await loadStyle($)
     void refreshSoon($, true)
@@ -291,6 +294,10 @@ export const register: Register = on => {
     if (first === 'hide') {
       await setStyle($, 'off')
       return { text: HIDDEN_TEXT }
+    }
+    if (first === 'icon') {
+      await setStyle($, 'icon')
+      return { text: ICON_TEXT }
     }
     if (first === 'show') {
       await setStyle($, 'auto')
@@ -348,8 +355,21 @@ export const register: Register = on => {
     }
     const { Box, Text } = $.ui.resolve(e)
     const tree = await read($, view)
-    const isLit = tree !== null && ((await read($, demo)) ||
-      ((await read($, style)) === 'auto' && (await read($, moment)) !== null))
+    const current = await read($, style)
+    const isLit = tree !== null && ((await read($, demo)) || (await read($, moment)) !== null)
+    const [glyph, ...rest] = line.split(' ')
+
+    // /bonsai icon: just the season's tree, tinted only while it is lit
+    if (current === 'icon') {
+      return (
+        <Box flexDirection="row" alignItems="center" gap={2}>
+          {isLit && tree && e.surface !== 'terminal'
+            ? <Text backgroundColor={tree.chipColorLit}>{` ${glyph} `}</Text>
+            : <Text bold={isLit}>{glyph}</Text>}
+          {await next(e)}
+        </Box>
+      )
+    }
 
     if (e.surface === 'terminal' || !tree) {
       return (
@@ -360,20 +380,11 @@ export const register: Register = on => {
       )
     }
 
-    const [glyph, ...rest] = line.split(' ')
     const tint = isLit ? tree.chipColorLit : tree.chipColor
 
     return (
       <Box flexDirection="row" alignItems="center" gap={2}>
-        <Box
-          flexDirection="row"
-          alignItems="center"
-          gap={1}
-          paddingX={1}
-          backgroundColor={tint}
-          borderStyle="round"
-          borderColor={tint}
-        >
+        <Box flexDirection="row" alignItems="center">
           {/* the app ignores a Box's background in this row, so the tint is
               painted on the text itself, padded with a space each side */}
           <Text backgroundColor={tint} color={tree.color} weight={isLit ? 'semibold' : 'medium'} tabular>

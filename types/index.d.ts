@@ -1,8 +1,8 @@
 /** A moment worth showing the tree for: a new season, or the limit resetting. */
 export type Moment = { kind: 'season' | 'reset'; text: string }
 
-/** Whether Token Tree shows itself: 'auto' (the default) or 'off' (/bonsai hide). */
-export type Style = 'auto' | 'off'
+/** How Token Tree shows itself: 'auto' (the chip, the default), 'icon' (just the tree) or 'off'. */
+export type Style = 'auto' | 'icon' | 'off'
 
 /** What the Python engine returns, cached so redraws never wait on Python. */
 export type TreeView = {

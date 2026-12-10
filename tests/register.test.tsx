@@ -310,3 +310,39 @@ test('the line is a chip in the season colour beside the model, brighter on a ch
   await quiet.unmount()
   expect(calm.some((text: any) => text.props?.backgroundColor === VIEW.chipColor)).toBe(true)
 })
+
+test('/bonsai icon shows just the tree, lit on a change', async ($, on) => {
+  const { clock } = engine(on, { python: () => ran({ ...VIEW, moment: MOMENT }) })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
+
+  const answer = await $.command.run(bonsaiCommand('icon'))
+  expect(answer.text).toContain('just the tree')
+  expect(await hintLine($)).toBeUndefined() // no numbers
+
+  const lit = await $.ui.mount({ ...HINT, surface: 'desktop' })
+  const tree = await lit.find({ type: 'Text', text: /🍂/ })
+  await lit.unmount()
+  expect(tree?.text.trim()).toBe('🍂')
+  expect(tree?.props?.backgroundColor).toBe(VIEW.chipColorLit)
+
+  await $.prompt.submit({ text: 'next task', wait: true, origin: { kind: 'composer' } })
+  await clock.settle()
+  const quiet = await $.ui.mount({ ...HINT, surface: 'desktop' })
+  const calm = await quiet.find({ type: 'Text', text: /🍂/ })
+  await quiet.unmount()
+  expect(calm?.props?.backgroundColor).toBeUndefined()
+
+  expect((await $.command.run(bonsaiCommand('show'))).text).toContain('Token Tree is on')
+  expect(await hintLine($)).toBe(VIEW.statusLine)
+})
+
+test('a stored icon style is kept across sessions', async ($, on) => {
+  const { clock } = engine(on, { store: { style: 'icon' } })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
+  expect(await hintLine($)).toBeUndefined()
+  const ui = await $.ui.mount({ ...HINT, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /🍂/ }))?.text.trim()).toBe('🍂')
+  await ui.unmount()
+})

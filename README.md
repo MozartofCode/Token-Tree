@@ -94,10 +94,11 @@ Watch the chip under the message box and the side pane while it plays.
 | --- | --- |
 | `/bonsai` | Opens the side pane with the large animated tree |
 | `/bonsai demo` | Plays every season in about 30 seconds, without using tokens |
-| `/bonsai hide` | Hides the line and the moments; `/bonsai` still opens the tree |
-| `/bonsai show` | Brings them back |
+| `/bonsai icon` | Just the season's tree beside the model name, no numbers; it lights up on a change |
+| `/bonsai hide` | Hides the chip; `/bonsai` still opens the tree |
+| `/bonsai show` | Brings the full chip back |
 
-Hiding is remembered across sessions.
+Your choice of icon, hidden or full chip is remembered across sessions.
 
 ## What the tree measures
 
@@ -123,7 +124,7 @@ cd Token-Tree
 
 ```bash
 python3 -m unittest discover -s tests -t .   # the Python engine (58 tests)
-claude plugin test .                         # the Claude Code shell (11 tests)
+claude plugin test .                         # the Claude Code shell (14 tests)
 claude plugin validate .                     # manifest, hooks and type checks
 ```
 

@@ -6,6 +6,10 @@ All notable changes to Token Tree are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `/bonsai icon`: just the season's tree beside the model name, with no numbers. It lights up on
+  a change; `/bonsai show` brings the full chip back.
+
 ### Changed
 - The line is now a chip in the season's colour beside the model name, under the message box,
   so it looks the same in every window size.
