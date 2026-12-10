@@ -5,14 +5,15 @@ import type { Moment, Style, TreeView } from '../types'
 
 // Thin shell: it gathers the usage numbers, asks the Python engine (../engine)
 // for the tree, caches the answer and draws it. All tree logic is in Python,
-// including when a moment deserves the band (engine/moments.py).
+// including when a change deserves a highlight (engine/moments.py).
 //
 // What shows:
-//   every day   a whisper in the status row under the prompt: '🍂 37% ↻ 1h 12m'
-//   a moment    the small tree icon above the prompt with '37% ↻ 1h 12m', when
-//               the season moves forward or the limit resets (the engine decides)
+//   every day   a chip in the season's colour beside the model name under the
+//               message box: '🍂 37% ↻ 1h 12m'
+//   a change    the chip lights up when the season moves forward or the limit
+//               resets (the engine decides), until the next message or 5 minutes
 //   /bonsai     the large tree in a side pane
-// /bonsai hide turns the whisper and moments off; /bonsai show turns them back on.
+// /bonsai hide hides the chip; /bonsai show brings it back.
 
 const REFRESH_MS = 60_000
 const MOMENT_MS = 5 * 60_000
@@ -267,7 +268,7 @@ async function loadStyle($: EngineInterface): Promise<void> {
 }
 
 const SHOWN_TEXT =
-  'Token Tree is on: a line under the prompt, and the tree above it when the season changes or your limit resets.'
+  'Token Tree is on: a chip beside the model name that lights up when the season changes or your limit resets.'
 const HIDDEN_TEXT = 'Token Tree is hidden. /bonsai still opens the tree, and /bonsai show brings it back.'
 
 export const register: Register = on => {
@@ -299,7 +300,7 @@ export const register: Register = on => {
       await openPane($)
       await startDemo($)
       return {
-        text: 'Demo: a whole 5-hour window in about 30 seconds. Watch above the prompt and the pane.',
+        text: 'Demo: a whole 5-hour window in about 30 seconds. Watch the chip under the message box and the pane.',
       }
     }
     if (first !== undefined) {
