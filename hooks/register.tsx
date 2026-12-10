@@ -25,7 +25,7 @@ const DEMO_STEP_MS = 1300
 
 // Bump a shape tag whenever its value's fields change, so a value an older
 // version stored (it outlives a hot reload) is declined instead of misread.
-const view = atom({ plugin: 'token-tree', key: 'view' } as const, null, { shape: 'view-4' })
+const view = atom({ plugin: 'token-tree', key: 'view' } as const, null, { shape: 'view-5' })
 const error = atom({ plugin: 'token-tree', key: 'error' } as const, null)
 const style = atom({ plugin: 'token-tree', key: 'style' } as const, 'auto')
 const moment = atom({ plugin: 'token-tree', key: 'moment' } as const, null, { shape: 'moment-1' })

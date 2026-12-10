@@ -4,7 +4,7 @@ All notable changes to Token Tree are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-09
 
 ### Added
 - `/bonsai icon`: just the season's tree beside the model name, with no numbers. It lights up on
@@ -83,6 +83,7 @@ The first public release.
 - A clear message instead of a broken view when python3 is missing.
 - `TOKEN_TREE_FAKE_PERCENT` to pin the tree at any percentage while developing.
 
+[1.3.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.3.0
 [1.2.2]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.2.2
 [1.2.1]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.2.1
 [1.2.0]: https://github.com/MozartofCode/Token-Tree/releases/tag/token-tree--v1.2.0

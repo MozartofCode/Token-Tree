@@ -2,7 +2,7 @@
 
 # Token Tree 🌳
 
-**A calm little bonsai that shows how much of your Claude plan limit you've used.**
+**A calm little bonsai that shows how much of your Claude plan limit you have left.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-3f8f4a.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3f6f8f.svg)](#requirements)
@@ -17,8 +17,8 @@ Watching a usage number go up is stressful. Token Tree turns it into something y
 glance without thinking about it. As you use your **5-hour plan limit**, your bonsai moves
 through the seasons. When the window resets, it blooms again in a shower of petals.
 
-It stays quiet: a single line under the prompt tells you what's **left**, and the tree itself
-only steps forward when something actually changes.
+It stays quiet: a small chip beside the model name tells you what's **left**, and it only lights
+up when something actually changes.
 
 ## What it looks like
 
@@ -38,7 +38,7 @@ minutes.
 
 **In the terminal:** the same tree, drawn in coloured text.
 
-<img src="assets/in-app-terminal.svg" width="760" alt="Illustration of the terminal with a text-drawn bonsai and the whisper line under the prompt">
+<img src="assets/in-app-terminal.svg" width="760" alt="Illustration of the terminal with a text-drawn bonsai and the one-line usage summary under the prompt">
 
 <sub>These pictures are illustrations made by the plugin's own drawing engine. The tree, text and
 colours are exactly what the plugin draws; the window around them is simplified.</sub>
@@ -60,8 +60,8 @@ At the prompt of any Claude Code session:
 /plugin install token-tree --marketplace MozartofCode/Token-Tree
 ```
 
-Answer `y` to add the marketplace, then pick a scope. Your bonsai's line appears under the
-prompt after Claude's next reply.
+Answer `y` to add the marketplace, then pick a scope. Your bonsai's chip appears beside the model
+name under the message box after Claude's next reply.
 
 Prefer the command line? This does the same thing:
 
@@ -105,8 +105,8 @@ Your choice of icon, hidden or full chip is remembered across sessions.
 - **Your 5-hour plan limit**, as Claude Code reports it after each reply: how much of the window
   you've used and when it resets.
 - **Your context window, as a fallback.** Some accounts (for example API-key accounts) report no
-  plan limit. The tree then follows how full the current conversation is, and the line says
-  "of context window" so it's always clear which one you're looking at.
+  plan limit. The tree then follows how full the current conversation is, and the chip says
+  "of context left" so it's always clear which one you're looking at.
 
 The tree refreshes after every reply, when the session goes idle, and once a minute so the
 reset countdown stays current.
@@ -184,8 +184,8 @@ user site-packages, and it is given only the numbers it needs.
 - **No network access.** Token Tree makes no requests of any kind; its manifest declares no hosts.
 - **No data collected.** Nothing leaves your machine. It reads only the usage figures Claude Code
   already shows you.
-- **What it stores:** your tree's shape number and whether you hid it, in Claude Code's own plugin
-  store on your computer.
+- **What it stores:** your tree's shape number and your display choice (chip, icon or hidden), in
+  Claude Code's own plugin store on your computer.
 - **What it runs:** only its own `engine/` with your local `python3`, with a 15-second timeout.
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
@@ -196,8 +196,10 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 | --- | --- |
 | "🌱 needs python3" | Install Python 3.9+ and make sure `python3 --version` works in a terminal, then start a new session. |
 | "🌱 …" | Normal at the start of a session: the numbers appear after Claude's first reply. |
-| "of context" instead of a 5-hour figure | Your account reports no plan limit, so the tree follows the context window. |
-| Nothing under the prompt either | You may have hidden it: run `/bonsai show`. |
+| "of context left" instead of a reset time | Your account reports no plan limit, so the tree follows the context window. |
+| Only a tree, no numbers | You're in icon mode: run `/bonsai show` for the full chip, or `/bonsai` for the details. |
+| Nothing beside the model name | You may have hidden it: run `/bonsai show`. |
+| The chip sits next to the model name, not at the far left | That's expected: Claude Code places plugin items beside its own labels in that row. |
 | `/bonsai` is not recognised | Check that the plugin is installed and enabled: `claude plugin list`. |
 
 ## Uninstall
