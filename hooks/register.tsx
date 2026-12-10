@@ -29,6 +29,25 @@ const error = atom({ plugin: 'token-tree', key: 'error' } as const, null)
 const style = atom({ plugin: 'token-tree', key: 'style' } as const, 'auto')
 const moment = atom({ plugin: 'token-tree', key: 'moment' } as const, null, { shape: 'moment-1' })
 const demo = atom({ plugin: 'token-tree', key: 'demo' } as const, false)
+// the chat pane's width in cells, read as BesidePrompt draws (drawing may not
+// write state), to push the tree to the left end of the model row; the row
+// picks a new width up at its next redraw
+let paneColumns = 0
+
+// The model row under the prompt is the message box's width: the pane less
+// its margins. The app's own labels (Opus 5.5 · Medium · Auto ◯) take about
+// LABEL_COLUMNS; SLACK keeps the tree short of the left edge if a guess is off.
+const SIDE_MARGIN_COLUMNS = 5
+const LABEL_COLUMNS = 24
+const SLACK_COLUMNS = 4
+
+function spacerColumns(pane: number, line: string): number {
+  if (pane <= 0) {
+    return 0
+  }
+  const ours = [...line].length + 2
+  return Math.max(0, Math.floor(pane - 2 * SIDE_MARGIN_COLUMNS - LABEL_COLUMNS - ours - SLACK_COLUMNS))
+}
 
 const PANE = 'token-tree'
 const PANE_TITLE = 'Bonsai'
@@ -377,9 +396,9 @@ export const register: Register = on => {
   })
 
   // Under the prompt, in the model row, just before the app's own labels
-  // (Opus 5.5 · Medium · Auto): the season's emoji, set a size larger than the
-  // text, then '37% ↻ 1h 12m'. Plugins can only add to that group of labels:
-  // the row's left end is not theirs, and the app refuses a stretched Box there.
+  // (Opus 5.5 · Medium · Auto): the season's emoji and '37% ↻ 1h 12m'. Plugins
+  // can only add to that right-hand group of labels and it will not stretch, so
+  // a fixed spacer sized from the pane's width pushes the tree to the left.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const line = await whisperLine($)
     if (!line) {
@@ -394,9 +413,18 @@ export const register: Register = on => {
           <Text size="heading">{glyph}</Text>
           <Text dimColor tabular>{rest.join(' ')}</Text>
         </Box>
+        <Box width={spacerColumns(paneColumns, line)} height={1} />
         {await next(e)}
       </Box>
     )
+  })
+
+  // A cell of width 0 beside the prompt: it takes no room and draws nothing,
+  // and tells the model row how wide the pane is.
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e) => {
+    paneColumns = e.props.floatColumns
+    const { Box } = $.ui.resolve(e)
+    return <Box width={0} height={1} />
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {

@@ -282,3 +282,23 @@ test('/bonsai demo shows the band, walks every season, then returns', async ($, 
   expect(seen[seen.length - 1]).toBe(0) // the reset at the end
   expect(await bandText($, 'desktop', /demo tree/)).toBeUndefined() // back to auto
 })
+
+test('the model row pushes the tree left by the width of the pane', async ($, on) => {
+  const { clock } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.settle()
+
+  const beside = await $.ui.mount({
+    plugin: 'token-tree',
+    component: 'BesidePrompt',
+    surface: 'desktop',
+    props: { maxColumns: 10, floatRows: 4, floatColumns: 100, isWorking: false, view: {} },
+  } as any)
+  await beside.unmount()
+
+  const ui = await $.ui.mount({ ...HINT, surface: 'desktop' })
+  const boxes = await ui.findAll({ type: 'Box' })
+  await ui.unmount()
+  // 100 columns, less margins (10), labels (24), the line (14 + 2) and slack (4)
+  expect(boxes.some((box: any) => box.props?.width === 46)).toBe(true)
+})
